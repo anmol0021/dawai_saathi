@@ -94,7 +94,7 @@ All values go into `D:\ai_for_bharat\.env.local` (never committed). Claude alrea
 - 11:20 Model choice by test: gemini-2.5-* unavailable to new keys; 3.5-flash often 503 / ~24 s; **3.5-flash-lite ~1–4 s** → primary, 3.5-flash fallback. Thinking LOW for photos, MINIMAL for voice.
 - 11:25 End-to-end smoke test (scripts/smoke.mjs) green on synthetic images: prescription 4/4 lines, clear/expired strips correct, cut strip falls back, voice + spoken date, simulate → reminder → taken → missed alert.
 - 11:25 Removed Claude co-author trailers from history at user's request (dates preserved).
-- 11:45 Deployed: https://dawai-saathi-navy.vercel.app — smoke test 17/17 green on production (prescription 1.9 s, strips 1.5–2 s, Mumbai region). Cron endpoints verified.
+- 11:45 Deployed: https://dawai-saathi-eight.vercel.app — smoke test 17/17 green on production (prescription 1.9 s, strips 1.5–2 s, Mumbai region). Cron endpoints verified.
 - 12:10 cron-job.org live (200 every minute). Cron secret now also accepted as `?secret=` (dashboard header kept failing). Parent route 192 KB gz.
 - 12:45 S3 QR decode (jsQR on phone + GS1/URL/text parser, 9 tests, verified on synthetic QR strip) and S5 weekly summary (dashboard grid + Sunday alert + demo button + synthetic past week) done.
 - 13:00 **Web Push verified on a real phone** (demo 08:00 → phone rang). pitch.md: 2-min demo script.

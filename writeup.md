@@ -2,7 +2,7 @@
 
 > **An elderly parent living alone in a small town struggles to take the right medicine at the right time and cannot read the tiny, faded expiry dates on medicine strips, which risks their health and leaves their children worrying from far away.**
 
-**Live:** https://dawai-saathi-navy.vercel.app · **Repo:** https://github.com/anmol0021/dawai_saathi
+**Live:** https://dawai-saathi-eight.vercel.app · **Repo:** https://github.com/anmol0021/dawai_saathi
 **Stack (all free tiers):** Next.js 16 (App Router, TypeScript) on Vercel Hobby (Mumbai `bom1`) · Supabase Postgres + private Storage (Mumbai) · Google Gemini 3.5 Flash-Lite (+ 3.5 Flash fallback) · Web Push (VAPID) · cron-job.org (every minute) + Vercel cron (daily) · browser Web Speech API + `speechSynthesis` · jsQR · Fuse.js · Tailwind CSS · Vitest.
 
 This document describes **every function of the web app**: what the user sees, what happens underneath, which files do it, the exact numbers we chose, and why.
