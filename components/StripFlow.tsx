@@ -1,0 +1,338 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { api, postOrQueue, session } from "@/lib/client/session";
+import { speak } from "@/lib/client/speech";
+import { expiryUntilText, t as tr, type Lang } from "@/lib/i18n";
+import { expiryStatus, type ExpiryStatus } from "@/lib/expiry";
+import { istDate } from "@/lib/ist";
+import type { RiskMessage } from "@/lib/risk";
+import { Btn, Card, CropImage, Notice, Spinner, StatusChip } from "./ui";
+import { PhotoPicker, type Photo } from "./PhotoPicker";
+import { ExpiryInput, type ExpiryValue } from "./ExpiryInput";
+import { RiskBlock } from "./ParentToday";
+
+interface ReadResult {
+  ai: { name_read: string | null; batch: string | null; expiry_raw: string | null; expiry_confidence: number; expiry_box_2d: number[] | null; name_confidence: number } | null;
+  parsed: { date: string | null; year: number | null; month: number | null; day: number | null; ambiguous: boolean } | null;
+  computed_from_mfg: boolean;
+  fallback_required: boolean;
+  fallback_reason: string | null;
+  status: ExpiryStatus;
+  days_left: number | null;
+  match: { generic: string; name_hi: string } | null;
+  message: string;
+  speech: string;
+  until_text: string | null;
+  risk: RiskMessage | null;
+  image_paths: string[];
+  thumb_path: string | null;
+  latency_ms: number;
+}
+
+interface Med {
+  id: string;
+  display_name: string;
+  generic_name: string | null;
+}
+
+type Expiry = Omit<ExpiryValue, "source"> & { source: ExpiryValue["source"] | "photo_ai" };
+
+type Stage = "choose" | "capture" | "reading" | "result" | "manual" | "details" | "saved";
+
+export function StripFlow({ mode }: { mode: "add" | "check" }) {
+  const lang: Lang = typeof window === "undefined" ? "hi" : session.lang;
+  const role = typeof window === "undefined" ? null : session.role;
+  const en = lang === "en";
+  const t = (k: Parameters<typeof tr>[1], v?: Record<string, string | number>) => tr(lang, k, v);
+  const [stage, setStage] = useState<Stage>(mode === "add" ? "choose" : "capture");
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [result, setResult] = useState<ReadResult | null>(null);
+  const [expiry, setExpiry] = useState<Expiry | null>(null);
+  const [name, setName] = useState("");
+  const [meds, setMeds] = useState<Med[]>([]);
+  const [medId, setMedId] = useState<string>("");
+  const [slow, setSlow] = useState(false);
+  const [msg, setMsg] = useState<{ kind: "ok" | "warn" | "bad"; text: string } | null>(null);
+  const abort = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (role === "caregiver")
+      api<{ medicines: Med[] }>("/api/box")
+        .then((b) => setMeds(b.medicines))
+        .catch(() => {});
+  }, [role]);
+
+  async function read() {
+    setStage("reading");
+    setSlow(false);
+    const timer = setTimeout(() => setSlow(true), 8000);
+    abort.current = new AbortController();
+    const fd = new FormData();
+    fd.append("image", photos[0].blob, "strip.jpg");
+    if (photos[1]) fd.append("image2", photos[1].blob, "strip2.jpg");
+    fd.append("thumb", photos[0].thumb, "thumb.jpg");
+    fd.append("lang", lang);
+    fd.append("save", role === "caregiver" ? "1" : "0");
+    try {
+      const r = await api<ReadResult>("/api/strip/read", { method: "POST", body: fd, signal: abort.current.signal });
+      setResult(r);
+      setName(r.ai?.name_read ?? "");
+      if (r.match) {
+        const m = meds.find((x) => (x.generic_name ?? "").toLowerCase() === r.match!.generic.toLowerCase());
+        if (m) setMedId(m.id);
+      }
+      setStage(r.fallback_required && mode === "add" ? "manual" : "result");
+      if (mode === "check" || !r.fallback_required) speak(r.speech, lang);
+    } catch (e) {
+      if ((e as Error).name === "AbortError") return;
+      // offline or server down → manual path, never a dead end
+      setResult(null);
+      setMsg({ kind: "warn", text: t("date_unclear") });
+      setStage(mode === "add" ? "manual" : "result");
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function useManual() {
+    abort.current?.abort();
+    setStage("manual");
+  }
+
+  function confirmAi() {
+    if (!result?.parsed?.year || !result.parsed.month) return;
+    setExpiry({ year: result.parsed.year, month: result.parsed.month, day: result.parsed.day, source: "photo_ai", raw: result.ai?.expiry_raw ?? "" });
+    setStage("details");
+  }
+
+  async function save() {
+    setMsg(null);
+    const body = {
+      medicine_id: medId || null,
+      name_read: name || null,
+      batch: result?.ai?.batch ?? null,
+      image_paths: result?.image_paths ?? [],
+      thumb_path: result?.thumb_path ?? null,
+      expiry: expiry ? { year: expiry.year, month: expiry.month, day: expiry.day } : null,
+      expiry_raw_text: expiry?.raw ?? null,
+      expiry_source: expiry?.source ?? "manual_picker",
+      expiry_confidence: expiry?.source === "photo_ai" ? result?.ai?.expiry_confidence ?? null : 1,
+      expiry_bbox: expiry?.source === "photo_ai" ? result?.ai?.expiry_box_2d ?? null : null,
+    };
+    try {
+      // Manual entry with a photo that was never uploaded (AI skipped/offline): send it along when online
+      if (photos[0] && body.image_paths.length === 0 && navigator.onLine) {
+        const fd = new FormData();
+        fd.append("data", JSON.stringify(body));
+        fd.append("image", photos[0].blob, "strip.jpg");
+        fd.append("thumb", photos[0].thumb, "thumb.jpg");
+        await api("/api/strip", { method: "POST", body: fd });
+        setMsg({ kind: "ok", text: t("saved") });
+      } else {
+        const r = await postOrQueue("/api/strip", body);
+        setMsg({ kind: "ok", text: r.queued ? t("saved_offline") : t("saved") });
+      }
+      setStage("saved");
+    } catch (e) {
+      setMsg({ kind: "bad", text: String((e as Error).message) });
+    }
+  }
+
+  function reset() {
+    setPhotos([]);
+    setResult(null);
+    setExpiry(null);
+    setName("");
+    setMedId("");
+    setMsg(null);
+    setStage(mode === "add" ? "choose" : "capture");
+  }
+
+  const today = istDate();
+  const manualStatus = expiry ? expiryStatus(new Date(Date.UTC(expiry.year, expiry.month - 1 + (expiry.day ? 0 : 1), expiry.day ?? 0)).toISOString().slice(0, 10), today) : null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {stage === "choose" && (
+        <div className="grid gap-4">
+          <button onClick={() => setStage("capture")} className="flex min-h-32 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-brand bg-white p-4 shadow-sm active:bg-teal-50">
+            <span className="text-4xl">📷</span>
+            <span className="text-2xl font-bold">{en ? "Read from photo" : "फोटो से पढ़ें"}</span>
+            <span className="text-base text-slate-600">{en ? "AI reads the expiry for you" : "AI तारीख पढ़ेगा"}</span>
+          </button>
+          <button onClick={() => setStage("manual")} className="flex min-h-32 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-slate-300 bg-white p-4 shadow-sm active:bg-slate-50">
+            <span className="text-4xl">✍️ 🎤</span>
+            <span className="text-2xl font-bold">{en ? "Enter yourself" : "खुद डालें"}</span>
+            <span className="text-base text-slate-600">{en ? "Pick, type or speak the date (works offline)" : "चुनें, लिखें या बोलें (बिना इंटरनेट भी)"}</span>
+          </button>
+        </div>
+      )}
+
+      {stage === "capture" && (
+        <Card className="flex flex-col gap-4">
+          <Notice kind="info">💡 {en ? "Show the part where EXP is written. Good light, one strip at a time." : "पत्ती का वह हिस्सा दिखाएँ जहाँ EXP लिखा है। रोशनी में, एक बार में एक पत्ती।"}</Notice>
+          <div className="flex gap-3">
+            {photos.map((p, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={i} src={p.url} alt="" className="h-32 w-32 rounded-xl object-cover" />
+            ))}
+          </div>
+          {photos.length < 2 && (
+            <PhotoPicker
+              label={photos.length === 0 ? (en ? "📷 Take photo" : "📷 फोटो लें") : en ? "📷 Add back side (optional)" : "📷 पीछे की फोटो (ज़रूरी नहीं)"}
+              variant={photos.length === 0 ? "primary" : "secondary"}
+              size={photos.length === 0 ? "xl" : "lg"}
+              onPhoto={(p) => setPhotos((ps) => [...ps, p])}
+            />
+          )}
+          {photos.length > 0 && (
+            <Btn size="xl" onClick={read}>
+              🔍 {en ? "Read" : "पढ़ें"}
+            </Btn>
+          )}
+          {mode === "add" && (
+            <Btn variant="ghost" onClick={useManual}>
+              {en ? "Enter yourself instead" : "खुद डालें"}
+            </Btn>
+          )}
+        </Card>
+      )}
+
+      {stage === "reading" && (
+        <Card className="flex flex-col items-center gap-4 py-8">
+          <Spinner label={t("reading")} />
+          {slow && (
+            <Btn variant="secondary" onClick={mode === "add" ? useManual : () => (abort.current?.abort(), reset())}>
+              {mode === "add" ? (en ? "Taking long — enter yourself" : "देर हो रही है — खुद डालें") : en ? "Cancel" : "रद्द करें"}
+            </Btn>
+          )}
+        </Card>
+      )}
+
+      {stage === "result" && (
+        <Card className="flex flex-col gap-4">
+          {result && !result.fallback_required ? (
+            <>
+              {photos[0] && result.ai?.expiry_box_2d && <CropImage src={photos[0].url} box={result.ai.expiry_box_2d} alt="expiry text" />}
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusChip status={result.status} lang={lang} />
+                {result.computed_from_mfg && <span className="text-sm text-slate-600">{en ? "computed from MFG + shelf life" : "MFG + अवधि से गणना"}</span>}
+              </div>
+              <p className={`text-3xl font-bold ${result.status === "expired" ? "text-red-700" : result.status === "soon" ? "text-amber-800" : "text-green-800"}`}>{result.speech}</p>
+              <p className="text-lg text-slate-700">{result.message}</p>
+              {result.ai?.name_read && (
+                <p className="text-lg">
+                  💊 {result.ai.name_read}
+                  {result.match && lang === "hi" ? ` (${result.match.name_hi})` : ""}
+                  {result.ai.name_confidence < 0.7 && <span className="ml-2 rounded bg-amber-100 px-2 text-base">{t("not_sure")}</span>}
+                </p>
+              )}
+              {result.risk && <RiskBlock risk={result.risk} lang={lang} />}
+              <Btn variant="secondary" onClick={() => speak(result.speech, lang)}>
+                {t("listen")}
+              </Btn>
+              {mode === "add" ? (
+                <div className="grid grid-cols-2 gap-3">
+                  <Btn size="lg" onClick={confirmAi}>
+                    {t("correct")}
+                  </Btn>
+                  <Btn size="lg" variant="secondary" onClick={() => setStage("manual")}>
+                    {t("edit")}
+                  </Btn>
+                </div>
+              ) : role === "caregiver" ? (
+                <Btn size="lg" onClick={confirmAi}>
+                  ➕ {en ? "Add to medicine box" : "डिब्बे में जोड़ें"}
+                </Btn>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {photos[0] && <img src={photos[0].url} alt="" className="max-h-72 w-full rounded-xl object-contain bg-slate-100" />}
+              <Notice kind="warn">
+                <p className="text-2xl font-semibold">⚪ {result?.message ?? t("date_unclear")}</p>
+                <p className="mt-2">{t("check_result_unknown")}</p>
+              </Notice>
+              {role === "caregiver" && (
+                <Btn size="lg" onClick={() => setStage("manual")}>
+                  ✍️ {en ? "Enter date yourself" : "तारीख खुद डालें"}
+                </Btn>
+              )}
+            </>
+          )}
+          <Btn variant="ghost" onClick={reset}>
+            {en ? "Check another" : "दूसरी पत्ती"}
+          </Btn>
+        </Card>
+      )}
+
+      {stage === "manual" && (
+        <Card className="flex flex-col gap-4">
+          {result?.fallback_required && <Notice kind="warn">{result.message}</Notice>}
+          {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {photos[0] && <img src={photos[0].url} alt="" className="max-h-64 w-full rounded-xl object-contain bg-slate-100" />}
+          {!photos[0] && (
+            <PhotoPicker label={en ? "📷 Add strip photo (optional, helps the parent recognise it)" : "📷 पत्ती की फोटो (ज़रूरी नहीं — पहचानने में मदद)"} variant="secondary" size="lg" onPhoto={(p) => setPhotos([p])} />
+          )}
+          <h2 className="text-2xl font-bold">{en ? "Expiry date" : "एक्सपायरी तारीख"}</h2>
+          <ExpiryInput
+            lang={lang}
+            initial={result?.parsed?.year && result.parsed.month ? { year: result.parsed.year, month: result.parsed.month } : null}
+            onConfirm={(v) => {
+              setExpiry(v);
+              setStage("details");
+            }}
+          />
+        </Card>
+      )}
+
+      {stage === "details" && expiry && (
+        <Card className="flex flex-col gap-4">
+          <p className="text-2xl font-bold">
+            📅 {expiryUntilText(lang, `${expiry.year}-${String(expiry.month).padStart(2, "0")}-${String(expiry.day ?? 28).padStart(2, "0")}`, expiry.day === null)}
+          </p>
+          {manualStatus && <StatusChip status={manualStatus.status} lang={lang} />}
+          <label className="flex flex-col gap-1 text-lg">
+            {en ? "Medicine name (as printed)" : "दवा का नाम (जैसा छपा है)"}
+            <input className="rounded-xl border-2 border-slate-300 p-3 text-xl" value={name} onChange={(e) => setName(e.target.value)} />
+          </label>
+          {meds.length > 0 && (
+            <label className="flex flex-col gap-1 text-lg">
+              {en ? "Which scheduled medicine is this?" : "यह कौन सी दवा है (शेड्यूल से)?"}
+              <select className="rounded-xl border-2 border-slate-300 p-3 text-xl" value={medId} onChange={(e) => setMedId(e.target.value)}>
+                <option value="">{en ? "— Not linked —" : "— नहीं जोड़ी —"}</option>
+                {meds.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.display_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
+          <Btn size="xl" onClick={save}>
+            ✓ {en ? "Save to box" : "डिब्बे में सेव करें"}
+          </Btn>
+          <p className="text-sm text-slate-500">
+            {en ? "Source" : "स्रोत"}: {expiry.source === "photo_ai" ? (en ? "read from photo by AI, confirmed by you" : "AI ने फोटो से पढ़ा, आपने पक्का किया") : en ? `entered by you (${expiry.raw})` : `आपने डाला (${expiry.raw})`}
+          </p>
+        </Card>
+      )}
+
+      {stage === "saved" && (
+        <Card className="flex flex-col gap-4 text-center">
+          <p className="text-4xl">✅</p>
+          {msg && <p className="text-2xl font-semibold">{msg.text}</p>}
+          <Btn size="lg" onClick={reset}>
+            ➕ {en ? "Add another strip" : "एक और पत्ती जोड़ें"}
+          </Btn>
+          <Btn variant="secondary" href="/caregiver/box">
+            📦 {en ? "Open medicine box" : "दवा का डिब्बा देखें"}
+          </Btn>
+        </Card>
+      )}
+    </div>
+  );
+}

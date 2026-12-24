@@ -8,6 +8,12 @@ import { DEFAULT_SLOT_TIMES } from "./schedule";
 
 export const DEMO_CODE = "246810";
 
+const omitKey = <T extends { key: string }>(o: T): Omit<T, "key"> => {
+  const copy: Partial<T> = { ...o };
+  delete copy.key;
+  return copy as Omit<T, "key">;
+};
+
 // All demo data is SYNTHETIC. Strip photos come from public/demo/*.jpg if the team added them.
 const DEMO_MEDS = [
   { key: "metformin", display_name: "Metformin 500", generic_name: "Metformin", strength: "500 mg", form: "tablet", quantity_per_dose: "1", slots: ["morning", "night"], food_relation: "after", as_needed: false, name_as_written: "Tab Glycomet 500 1-0-1 PC" },
@@ -54,7 +60,7 @@ export async function resetDemoFamily(familyId: string) {
   const today = istDate();
   const { data: meds, error } = await db()
     .from("medicines")
-    .insert(DEMO_MEDS.map(({ key: _k, ...m }) => ({ ...m, slots: [...m.slots], family_id: familyId, start_date: today, source: "manual", confirmed_by_caregiver: true })))
+    .insert(DEMO_MEDS.map((d) => ({ ...omitKey(d), slots: [...d.slots], family_id: familyId, start_date: today, source: "manual", confirmed_by_caregiver: true })))
     .select("id, generic_name");
   if (error) throw new Error(error.message);
   const id = (g: string) => meds!.find((m) => m.generic_name === g)!.id;
