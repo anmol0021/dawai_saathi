@@ -79,3 +79,18 @@ RULES:
 - document_type: "pharmacy_bill" for a chemist bill/invoice/cash memo; "prescription" for a doctor's prescription (Rx, doctor's pad, handwritten medicine list with doses like 1-0-1/BD); "medicine_pack" for a strip, bottle or box; else "other".
 - If document_type is not "pharmacy_bill", return "items": [].
 Return JSON only.`;
+
+export const NAME_RECHECK_PROMPT = (lines: { line: number; read_as: string; box_2d: number[] | null; candidates: string[] }[]) => `You transcribed medicine names from this prescription image earlier. The names below were NOT found in a list of ~180,000 real Indian medicine brands, so some letters were probably misread.
+
+For each line, look again carefully at the handwriting of that line (box_2d = [ymin, xmin, ymax, xmax], 0-1000, in the image as given) and decide which ONE of its candidate real brand names is actually written there.
+
+Rules:
+- Choose a candidate only if its letters genuinely match the handwriting (allowing for messy writing). Similar spelling alone is NOT enough.
+- If none of the candidates matches, choice = null. It is fine and expected to return null.
+- Copy the chosen candidate string exactly as given.
+- confidence = 0.0-1.0 that your choice is what the doctor wrote.
+
+Lines:
+${JSON.stringify(lines, null, 1)}
+
+Return {"answers": [{"line": <number>, "choice": <candidate or null>, "confidence": <0-1>}]} with one answer per line. JSON only.`;

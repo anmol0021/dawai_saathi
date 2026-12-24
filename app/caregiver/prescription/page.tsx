@@ -23,6 +23,10 @@ interface Line {
   needs_confirmation: boolean;
   reasons: string[];
   raw?: { dose_pattern_raw: string | null; food_relation_raw: string | null; duration_raw: string | null };
+  verified?: { display: string; composition: string | null; active: boolean; partial: boolean } | null;
+  suggestion?: { display: string; composition: string | null; confidence: number } | null;
+  candidates?: { display: string; composition: string | null }[];
+  orig?: number; // index in the AI's list (stable even if the user deletes lines)
 }
 interface ParseResult {
   prescription_id: string;
@@ -43,6 +47,9 @@ const REASON_TEXT: Record<string, { hi: string; en: string }> = {
   different_quantity_per_slot: { hi: "हर समय अलग मात्रा", en: "Different amount per time" },
   duration_missing: { hi: "कितने दिन — लिखा नहीं (लगातार माना)", en: "Duration not written (treated as ongoing)" },
   all_zero_pattern: { hi: "पैटर्न में कोई समय नहीं", en: "Pattern has no times" },
+  name_not_found: { hi: "यह नाम ~1.8 लाख भारतीय दवाओं की सूची में नहीं मिला", en: "Name not found among ~180k Indian medicines" },
+  name_partial: { hi: "नाम का सिर्फ़ पहला हिस्सा किसी असली दवा से मिलता है", en: "Only the first word matches a real brand" },
+  name_suggested: { hi: "नाम सूची में नहीं मिला — AI ने दोबारा देखकर सुझाव दिया", en: "Name not found — AI re-read it and suggests one" },
   crossed_out: { hi: "लगता है डॉक्टर ने यह दवा काट दी है — ज़रूरत न हो तो हटाएँ", en: "Looks crossed out by the doctor — remove it if not needed" },
 };
 const SLOTS = ["morning", "afternoon", "evening", "night"] as const;
@@ -62,6 +69,31 @@ function PrescriptionInner() {
   const [saved, setSaved] = useState(false);
   const loadedDraft = useRef(false);
 
+  const [rechecking, setRechecking] = useState(false);
+
+  /** Show the lines at once; then ask the AI for a second look at names not found in the brand list. */
+  function loadLines(prescriptionId: string, ls: Line[]) {
+    const withIdx = ls.map((l, i) => ({ ...l, orig: i }));
+    setLines(withIdx);
+    const ask = withIdx
+      .filter((l) => !l.verified && (l.candidates?.length ?? 0) > 0)
+      .map((l) => ({ line: l.orig!, read_as: l.name_as_written, box_2d: l.bbox, candidates: l.candidates! }));
+    if (!ask.length || !prescriptionId) return;
+    setRechecking(true);
+    api<{ suggestions: { line: number; suggestion: Line["suggestion"] }[] }>(`/api/prescription/${prescriptionId}/recheck`, { method: "POST", json: { lines: ask } })
+      .then((r) =>
+        setLines((cur) =>
+          cur.map((l) => {
+            const s = r.suggestions.find((x) => x.line === l.orig)?.suggestion;
+            return s && !l.verified ? { ...l, suggestion: s, reasons: [...l.reasons.filter((x) => x !== "name_not_found"), "name_suggested"] } : l;
+          }),
+        ),
+      )
+      .catch(() => {})
+      .finally(() => setRechecking(false));
+  }
+
+
   useEffect(() => {
     const draft = params.get("draft");
     if (!draft || loadedDraft.current) return;
@@ -70,7 +102,7 @@ function PrescriptionInner() {
     api<ParseResult>(`/api/prescription/${draft}`)
       .then((r) => {
         setRes(r);
-        setLines(r.lines);
+        loadLines(r.prescription_id, r.lines);
       })
       .catch((e) => setErr(String(e.message)))
       .finally(() => setBusy(false));
@@ -87,7 +119,7 @@ function PrescriptionInner() {
       fd.append("image", p.blob, "rx.jpg");
       const r = await api<ParseResult>("/api/prescription/parse", { method: "POST", body: fd });
       setRes(r);
-      setLines(r.lines);
+      loadLines(r.prescription_id, r.lines);
       if (!r.ok) setErr(r.error === "unreadable" ? (en ? "Photo is not clear. Please retake it in good light." : "फोटो साफ़ नहीं है। रोशनी में दोबारा फोटो लें।") : en ? "AI is busy. Add medicines manually below." : "अभी AI व्यस्त है। नीचे खुद दवा जोड़ें।");
     } catch (e) {
       setErr(e instanceof ApiError ? e.code : en ? "No internet. Add manually below." : "इंटरनेट नहीं है। नीचे खुद जोड़ें।");
@@ -96,6 +128,16 @@ function PrescriptionInner() {
       setBusy(false);
     }
   }
+
+  const acceptName = (i: number, c: { display: string; composition: string | null }) =>
+    update(i, {
+      display_name: c.display,
+      generic_name: c.composition ? c.composition.split("+")[0].trim() : null,
+      verified: { display: c.display, composition: c.composition, active: true, partial: false },
+      suggestion: null,
+      candidates: [],
+      reasons: lines[i].reasons.filter((r) => !r.startsWith("name_")),
+    });
 
   const update = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch, needs_confirmation: false } : l)));
   const addManual = () =>
@@ -204,7 +246,54 @@ function PrescriptionInner() {
                 {en ? "Medicine name" : "दवा का नाम"}
                 <input className="rounded-xl border-2 border-line p-2 text-xl" value={l.display_name} onChange={(e) => update(i, { display_name: e.target.value })} />
                 {l.generic_name && <span className="text-sm text-muted">= {l.generic_name}{l.name_hi ? ` (${l.name_hi})` : ""}</span>}
+                {l.verified && (
+                  <span className={`mt-1 rounded-xl px-3 py-1.5 text-sm ${l.verified.partial ? "bg-saffron-soft text-amber-900" : "bg-ok-soft text-green-900"}`}>
+                    {l.verified.partial
+                      ? en ? `Partly matches a real brand: ${l.verified.display} — check the full name` : `असली दवा से आंशिक मेल: ${l.verified.display} — पूरा नाम जाँचें`
+                      : en ? `✓ Found in Indian medicine list: ${l.verified.display}` : `✓ भारतीय दवा सूची में मिली: ${l.verified.display}`}
+                    {l.verified.composition ? ` — ${l.verified.composition}` : ""}
+                    {!l.verified.active && (en ? " (discontinued brand)" : " (बंद हो चुका ब्रांड)")}
+                  </span>
+                )}
               </label>
+              {!l.verified && l.suggestion && (
+                <div className="flex flex-col gap-2 rounded-2xl border-2 border-teal-300 bg-brand-soft p-3">
+                  <p className="text-base">
+                    🔎 {en ? `“${l.name_as_written}” isn't in the list of ~180k Indian medicines. The AI looked at the handwriting again and suggests:` : `“${l.name_as_written}” ~1.8 लाख भारतीय दवाओं की सूची में नहीं मिला। AI ने लिखावट दोबारा देखकर सुझाव दिया:`}
+                  </p>
+                  <p className="text-xl font-bold">
+                    {l.suggestion.display}
+                    {l.suggestion.composition && <span className="text-base font-normal text-muted"> — {l.suggestion.composition}</span>}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Btn size="md" onClick={() => acceptName(i, l.suggestion!)}>
+                      ✓ {en ? "Yes, this one" : "हाँ, यही है"}
+                    </Btn>
+                    <Btn size="md" variant="secondary" onClick={() => update(i, { suggestion: null })}>
+                      {en ? "No" : "नहीं"}
+                    </Btn>
+                  </div>
+                </div>
+              )}
+              {!l.verified && !l.suggestion && (l.candidates?.length ?? 0) > 0 && (
+                <div className="flex flex-col gap-2 rounded-2xl bg-stone-50 p-3">
+                  <p className="text-base text-muted">
+                    {rechecking
+                      ? en ? "🔎 Looking at the handwriting again…" : "🔎 लिखावट दोबारा देख रहे हैं…"
+                      : en ? "Not in the medicine list. Real names spelled similarly — tap only if it matches the prescription:" : "दवा सूची में नहीं मिला। मिलते-जुलते असली नाम — पर्चे से मिलता हो तभी चुनें:"}
+                  </p>
+                  {!rechecking && (
+                    <div className="flex flex-wrap gap-2">
+                      {l.candidates!.map((c) => (
+                        <button key={c.display} onClick={() => acceptName(i, c)} className="rounded-full border border-line bg-white px-3 py-1.5 text-base active:bg-brand-soft">
+                          {c.display}
+                          {c.composition && <span className="text-sm text-muted"> · {c.composition.split("+")[0].trim()}</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="grid grid-cols-3 gap-2">
                 <label className="flex flex-col text-base">
                   {en ? "Strength" : "ताकत"}

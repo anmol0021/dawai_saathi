@@ -21,6 +21,12 @@ export interface ProcessedLine {
   bbox: number[] | null;
   needs_confirmation: boolean;
   reasons: string[];
+  /** found in the real-brand list (≈180k Indian brands) */
+  verified?: { display: string; composition: string | null; active: boolean; partial: boolean } | null;
+  /** not found: AI re-read the handwriting and picked this real candidate (needs a human tap) */
+  suggestion?: { display: string; composition: string | null; confidence: number } | null;
+  /** not found: real brands spelled similarly (for the human to pick from) */
+  candidates?: { display: string; composition: string | null }[];
   raw: Pick<MedicineLine, "dose_pattern_raw" | "food_relation_raw" | "duration_raw">;
 }
 

@@ -120,6 +120,12 @@ One sentence (top of README):
 5. The confirmation screen shows, for each line, the **cropped part of the photo** (from the AI's bounding box), what was written, editable fields, and a yellow **"कृपया जाँचें"** badge with reasons.
 6. On "Confirm", `POST /api/medicines` saves the medicines (`confirmed_by_caregiver = true`) and `ensureSchedule()` creates **dose events** for today + 2 days.
 
+**Name check against real medicines (`lib/verifyNames.ts`, `lib/brandRank.ts`).** Handwriting is the hardest part, so every name the AI read is checked against **~1.8 lakh real Indian brand names** (public MIT-licensed dataset, stored in Postgres table `med_brands`):
+- **Found** (e.g. "Telvas-H") → green "✓ भारतीय दवा सूची में मिली — Telmisartan + Hydrochlorothiazide" (the composition also fills the generic name).
+- **Only the first word matches** (e.g. "Pantaloc RAFT" → "Pantaloc") → amber "partly matches, check the full name"; it does **not** fill in the generic (we learned this when "Ace DEE" partly matched the brand "Ace" = paracetamol — a wrong identity; first-word matches now also need ≥ 5 letters).
+- **Not found** → Postgres `pg_trgm` fetches 40 real brands with similar letters; our `ocrDistance()` re-ranks them treating typical misreads as cheap ("rn"→"m", "l"→"1"), so "Glycornet" → **Glycomet** first (plain trigram had ranked "GLYCOR" first). Then, **in the background** (the screen doesn't wait), one AI call shows the photo again with those 5 candidates per line and asks: *which one is actually written, or none?* Code accepts only a name **from our list** with confidence ≥ 0.7 — the AI can't invent a new name. It's shown as "AI ने दोबारा देखकर सुझाव दिया: X — [हाँ, यही है] [नहीं]"; the caregiver decides. On our real messy prescriptions the AI often said "none" — that is the honest answer, and the look-alike chips are still there to pick from.
+- Why not a live web search? It needs a paid/limited search API, is slow per line, and web pages are noisy. A local list of real brands is free, instant, and checkable.
+
 **Why does a human confirm every prescription?** Because a schedule is a medical decision. The AI saves typing; the human owns the decision.
 
 ### 4.3 Strip → expiry (`/caregiver/strip`, `/check`)

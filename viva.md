@@ -102,6 +102,12 @@ Every AI call is logged to `ai_logs` with `latency_ms`. Photos are compressed to
 **23a. Did you test on real prescriptions?**
 Yes — two real family prescriptions (names and vitals blacked out before sending to the AI; the photos are never committed to the public repo). Both were very messy, one upside-down, one with lines crossed out with an X. Results: the AI read them in 3–9 s; it flagged the crossed-out lines (we added a `crossed_out` field after seeing this), and our code sent almost every line to the caregiver with a specific reason ("dose pattern not found", "name not in list", "AI not sure"). Nothing was silently scheduled with a guessed dose. It also caught two of our bugs: the AI listed a pharma ad printed on the notepad as a medicine (fixed in the prompt), and loose fuzzy matching mapped an unknown name to the wrong generic (fixed: exact brand match first, strict fuzzy cut-off, tests).
 
+**23a2. How do you know a medicine name the AI read is real?**
+We check it against ~1.8 lakh real Indian brands (public MIT-licensed dataset in Postgres). Found → green ✓ with the composition. Not found → `pg_trgm` fetches similar real names, an OCR-aware edit distance re-ranks them ("Glycornet" → Glycomet), and a second AI call re-reads that line's handwriting to choose one of *those* names or none. Only a name from our list can be suggested, and the caregiver must tap to accept. On real prescriptions it verified Telvas-H, Rabzo L, Deriphyllin M; for unreadable names it honestly said "none" and showed look-alikes.
+
+**23a3. Couldn't the closest real name be a different drug?**
+Yes — that's exactly why it's never applied automatically. Two brands can differ by one letter and be different medicines. We show the suggestion with its composition, the cropped handwriting, and require a human tap; partial (first-word) matches never fill in the generic. We found and fixed a case where "Ace DEE" partly matched "Ace" (paracetamol).
+
 **23b. Why a "Lite" model for medical reading — isn't that risky?**
 Accuracy comes from the system, not the model size: the AI only transcribes, our parser checks plausibility, thresholds send doubtful readings to a human, and a human confirms every save. We picked the model that is fast and *available* (a model that returns 503 during the demo is worse than a smaller one). If Flash-Lite fails or is busy, the call falls back to 3.5 Flash automatically. The eval numbers are what decide, not the name.
 

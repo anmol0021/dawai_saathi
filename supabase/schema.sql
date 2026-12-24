@@ -168,3 +168,37 @@ grant usage on schema public to service_role;
 grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;
 revoke all on all tables in schema public from anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Real Indian medicine brand names (≈180k), built from the MIT-licensed
+-- "Indian Medicine Dataset" (github.com/junioralive/Indian-Medicine-Dataset)
+-- by scripts/build-brands.py and loaded by scripts/load-brands.ts.
+-- Used to check whether a name the AI read actually exists, and to retrieve
+-- real, similarly-spelled candidates (trigram fuzzy search) when it doesn't.
+create extension if not exists pg_trgm with schema extensions;
+
+create table if not exists med_brands (
+  key text primary key,          -- lowercased letters+digits, e.g. 'telvash'
+  display text not null,         -- 'Telvas H'
+  composition text,              -- 'Telmisartan + Hydrochlorothiazide'
+  active boolean not null default true
+);
+create index if not exists med_brands_trgm on med_brands using gin (key extensions.gin_trgm_ops);
+alter table med_brands enable row level security;
+
+create or replace function match_brands(q text, lim int default 5)
+returns table (key text, display text, composition text, active boolean, sim real)
+language sql stable
+set search_path = public, extensions
+as $$
+  select b.key, b.display, b.composition, b.active, similarity(b.key, q) as sim
+  from med_brands b
+  where b.key % q
+  order by sim desc, b.active desc, length(b.key)
+  limit lim
+$$;
+
+grant all on med_brands to service_role;
+grant execute on function match_brands(text, int) to service_role;
+revoke all on med_brands from anon, authenticated;
+revoke execute on function match_brands(text, int) from anon, authenticated, public;

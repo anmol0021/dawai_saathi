@@ -76,3 +76,9 @@ export const BillResult = z.object({
   items: z.array(BillItem),
 });
 export type BillResult = z.infer<typeof BillResult>;
+
+// Second look: for each unverified line, pick ONE real candidate brand (or null) by re-reading the handwriting.
+export const NameRecheck = z.object({
+  answers: z.array(z.object({ line: z.number().int(), choice: nstr, confidence: conf })),
+});
+export type NameRecheck = z.infer<typeof NameRecheck>;

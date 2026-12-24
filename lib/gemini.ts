@@ -3,7 +3,7 @@ import { GoogleGenAI, type Part } from "@google/genai";
 import { z } from "zod";
 import { db } from "./supabase";
 
-export type AiKind = "prescription" | "strip" | "voice_intent" | "date_normalise";
+export type AiKind = "prescription" | "strip" | "voice_intent" | "date_normalise" | "name_recheck";
 
 export interface AiResult<T> {
   ok: boolean;
@@ -38,6 +38,7 @@ const THINKING: Record<AiKind, string> = {
   strip: process.env.GEMINI_THINKING_STRIP || "LOW",
   voice_intent: "MINIMAL",
   date_normalise: "MINIMAL",
+  name_recheck: "MINIMAL", // constrained choice among given names: no long reasoning needed
 };
 
 export const geminiFallbackModel = () => process.env.GEMINI_FALLBACK_MODEL || "";

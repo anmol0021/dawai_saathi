@@ -5,6 +5,7 @@ import { PRESCRIPTION_PROMPT } from "@/lib/prompts";
 import { PrescriptionResult } from "@/lib/schemas";
 import { db, signedUrl, uploadPhoto } from "@/lib/supabase";
 import { processPrescription } from "@/lib/prescription";
+import { verifyPrescriptionNames } from "@/lib/verifyNames";
 
 export const maxDuration = 60;
 
@@ -36,5 +37,9 @@ export const POST = handle(async (req: Request) => {
   if (!ai.data.readable || ai.data.medicines.length === 0)
     return Response.json({ prescription_id: rx.id, image_url, ok: false, error: "unreadable", reason: ai.data.reason, lines: [] });
 
-  return Response.json({ prescription_id: rx.id, image_url, ok: true, latency_ms: ai.latency_ms, lines: processPrescription(ai.data) });
+  // Check every name against ~180k real Indian brands; unknown names get real look-alike suggestions
+  const t0 = Date.now();
+  const lines = await verifyPrescriptionNames(processPrescription(ai.data)); // DB lookups only (~0.5 s); AI re-read runs later
+
+  return Response.json({ prescription_id: rx.id, image_url, ok: true, latency_ms: ai.latency_ms, verify_ms: Date.now() - t0, lines });
 });

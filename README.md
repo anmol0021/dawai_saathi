@@ -18,6 +18,7 @@ Hack4Hack · Code Clash 2026 · Round 2 — *AI for Bharat*
 
 ## What it does
 - 📄 **Prescription → schedule:** caregiver photographs a prescription; AI transcribes each medicine line; our code turns `1-0-1`, `BD`, `TDS`, `HS`, `SOS`, `दिन में दो बार` into reminder times; uncertain lines are flagged **"कृपया जाँचें"** with the cropped line from the photo; the caregiver confirms.
+- 🔎 **Every medicine name is checked against ~1.8 lakh real Indian brands** (public dataset, MIT licence). Found → "✓ भारतीय दवा सूची में मिली — Telmisartan + Hydrochlorothiazide". Not found → we retrieve real brands spelled similarly (trigram search + handwriting-aware ranking, e.g. "Glycornet" → Glycomet) and the AI **re-reads that line of handwriting to pick one of those real names or none**. The pick is only a suggestion the caregiver taps to accept — the AI can't invent a name, and nothing is replaced silently.
 - 📷 **Strip expiry, two ways:** (A) AI reads the expiry text from a photo — shown with the cropped text and "हमने पढ़ा: EXP 03/2027 → मार्च 2027 के अंत तक"; (B) pick, type or **speak** the date ("मार्च सत्ताईस") — works offline. A failed or unsure photo reading **automatically falls back** to B.
 - 🔔 **Reminders the parent can use without reading:** Web Push notification that opens a screen with the **photo of the actual strip**, Hindi text and **spoken Hindi** (TTS).
 - ✅ **Answer by tap or voice:** "ले ली ✓", "बाद में", "नहीं ली", or say "ले ली" / "haan le li".
@@ -64,12 +65,20 @@ Hindi-first UI and voice (Hinglish accepted everywhere) · works on Slow 3G (pho
 ## Tech (all free tiers)
 Next.js 16 (App Router, TypeScript) on Vercel Hobby · Supabase Free (Postgres + Storage) · Google Gemini API free tier (`@google/genai`, JSON-schema output) · zod · Web Push (VAPID, `web-push`) · Meta WhatsApp Cloud API (code complete, not activated) · cron-job.org (per-minute tick) + Vercel cron (daily) · Web Speech API + `speechSynthesis` · Fuse.js · Tailwind CSS · hand-written service worker + IndexedDB · Vitest.
 
+## Data sources
+- **Indian medicine brand names** (≈2.5 lakh products → ≈1.8 lakh brands): [Indian Medicine Dataset](https://github.com/junioralive/Indian-Medicine-Dataset) by junioralive, **MIT licence**. Built into a brand index by `scripts/build-brands.py`, loaded into Postgres by `scripts/load-brands.ts` (`med_brands` + `pg_trgm`). Used only to *check* names — never to suggest doses.
+- **Expiry risk text:** US FDA consumer page (public domain), see `data/riskTable.json`.
+- **Small sample catalogue** (98 medicines with Hindi names): `data/medicineCatalog.json`, written by us, marked sample.
+
 ## Run locally
 ```bash
 npm install
 cp .env.example .env.local   # fill in keys (see plan.md §3 for step-by-step setup)
 npm run migrate              # tables + private "photos" bucket
 npm run seed                 # synthetic demo family (code 246810)
+# optional: brand list for name checking
+#   download indian_medicine_data.csv from the dataset above, then:
+#   python -I scripts/build-brands.py indian_medicine_data.csv brands.tsv && npx tsx scripts/load-brands.ts brands.tsv
 npm test                     # unit tests for the deterministic brain
 npm run dev                  # http://localhost:3000
 ```
