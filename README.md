@@ -16,6 +16,9 @@ Hack4Hack · Code Clash 2026 · Round 2 — *AI for Bharat*
 
 ---
 
+## Why we built it
+Our parents live in a small town; we live in another city. They take several medicines a day from handwritten prescriptions and strips whose expiry dates are tiny, printed on foil, in English — and often cut off when the chemist sells a few tablets. They can't always remember or read; we can't know from far away. We wanted something they could use **without reading or typing** — the phone rings and speaks in Hindi, shows the actual strip, takes "ले ली" by voice, and tells us if a dose is missed — with AI that **reads but never decides**, and says "पक्का नहीं" instead of guessing. (Full story: `writeup.md` §0.)
+
 ## What it does
 - 📄 **Prescription → schedule:** caregiver photographs a prescription; AI transcribes each medicine line; our code turns `1-0-1`, `BD`, `TDS`, `HS`, `SOS`, `दिन में दो बार` into reminder times; uncertain lines are flagged **"कृपया जाँचें"** with the cropped line from the photo; the caregiver confirms.
 - 🔎 **Every medicine name is checked against ~1.8 lakh real Indian brands** (public dataset, MIT licence). Found → "✓ भारतीय दवा सूची में मिली — Telmisartan + Hydrochlorothiazide". Not found → we retrieve real brands spelled similarly (trigram search + handwriting-aware ranking, e.g. "Glycornet" → Glycomet) and the AI **re-reads that line of handwriting to pick one of those real names or none**. The pick is only a suggestion the caregiver taps to accept — the AI can't invent a name, and nothing is replaced silently.

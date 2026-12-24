@@ -10,6 +10,7 @@ This document describes **every function of the web app**: what the user sees, w
 ---
 
 ## Contents
+0. [Motivation — why we built this](#0-motivation--why-we-built-this)
 1. [Design principle: AI reads, code decides, humans confirm](#1-design-principle)
 2. [Architecture](#2-architecture)
 3. [Functions of the app](#3-functions-of-the-app)
@@ -38,6 +39,39 @@ This document describes **every function of the web app**: what the user sees, w
 8. [Security and privacy](#8-security-and-privacy)
 9. [Testing and evaluation](#9-testing-and-evaluation)
 10. [What is real, what is sample, known limitations](#10-what-is-real-what-is-sample-known-limitations)
+
+---
+
+## 0. Motivation — why we built this
+
+### The everyday reality
+In many Indian families the children have moved to another city for work, and the parents stay back in the small town where they have always lived. The parents are often in their 60s or 70s and take several medicines every day — for blood pressure, sugar, thyroid, cholesterol, pain. The medicines arrive as a handwritten prescription, a few strips from the local chemist, and a set of instructions that the parent is expected to remember.
+
+We saw this up close in our own family. The two real prescriptions we tested with are from home: handwritten, hard to read even for us, one photographed upside down, with medicines crossed out and Hindi words like "रोज" mixed in. The doctor's instructions were clear to the doctor — and to almost nobody else.
+
+### Three small problems that add up to a big one
+1. **Remembering.** Which medicine, how many, before or after food, morning or night — every single day. A missed dose of a blood-pressure tablet or a doubled dose of a sugar tablet is not a small thing, and the parent often isn't sure whether they already took it.
+2. **Reading.** Expiry dates are printed tiny, embossed on shiny foil, in formats like `EXP 03/27`. Many elderly people cannot read them; many cannot read English at all. And very often the chemist cuts a few tablets off a strip, so the part with the date isn't even there.
+3. **Not knowing.** The son or daughter far away has no idea whether today's doses were taken. They find out only when something has already gone wrong.
+
+### Why existing tools don't help
+- Pill-reminder apps are in English, need typing and setup, assume a confident smartphone user, and don't read prescriptions or expiry dates.
+- General AI chatbots answer questions, but they don't remember a medicine box, don't remind anyone on their own, don't involve the family — and an elderly parent will never open one.
+- And when AI gives a wrong answer in Hindi about a medicine, the people hurt are exactly the ones who can least double-check it.
+
+### What we wanted to build
+Something our own parents could use **without reading or typing**:
+- the phone **rings** at medicine time and **speaks in Hindi**;
+- it shows a **photo of the actual strip**, so the right medicine is recognised by sight;
+- a single big **"ले ली"** button — or just *saying* "ले ली";
+- the family is **told automatically** if a dose is missed or a strip has expired;
+- the hard reading work (messy handwriting, faded foil, chemist bills) is done by AI — but **every decision is made by plain, tested code and confirmed by a person**, and the app says **"पक्का नहीं" (not sure)** instead of guessing.
+
+### Why "honest AI" is the heart of it
+A reminder app that confidently shows the wrong date or the wrong dose is worse than no app. So the whole design follows one rule: **AI reads, code decides, humans confirm.** Every answer shows where it came from — the cropped handwriting, the printed date it read, the real-medicine list it matched, or the FDA source for a warning. When the AI is unsure, the app asks. It never gives medical advice of its own.
+
+### The goal
+Peace of mind on both ends of the phone: the parent takes the right medicine at the right time from a strip that is still good, and the child far away knows it happened — using nothing more than a cheap Android phone, patchy internet and the language the parent already speaks.
 
 ---
 
