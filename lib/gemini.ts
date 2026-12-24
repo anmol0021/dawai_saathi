@@ -141,8 +141,15 @@ export async function callGemini<S extends z.ZodType>(opts: {
   return finish({ ok: false, data: null, error }, lastDetail);
 }
 
-/** Per-family AI quota to protect the free tier (default 20 calls / hour). */
-export async function aiQuotaOk(familyId: string, limit = Number(process.env.AI_CALLS_PER_HOUR ?? 30)): Promise<boolean> {
+/**
+ * Per-family AI quota to protect the free tier: 30 calls/hour for a real family; the shared demo
+ * family (used by many judges at once) gets 300. Above it, every flow falls back to manual entry.
+ */
+export async function aiQuotaOk(familyId: string, limit?: number): Promise<boolean> {
+  if (limit === undefined) {
+    const { data: fam } = await db().from("families").select("is_demo").eq("id", familyId).maybeSingle();
+    limit = fam?.is_demo ? Number(process.env.AI_CALLS_PER_HOUR_DEMO ?? 300) : Number(process.env.AI_CALLS_PER_HOUR ?? 30);
+  }
   const since = new Date(Date.now() - 3600_000).toISOString();
   const { count } = await db()
     .from("ai_logs")
