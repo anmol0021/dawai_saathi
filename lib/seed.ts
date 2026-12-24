@@ -1,0 +1,90 @@
+import "server-only";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { db, uploadPhoto } from "./supabase";
+import { addDays, endOfMonth, istDate } from "./ist";
+import { ensureSchedule } from "./doses";
+import { DEFAULT_SLOT_TIMES } from "./schedule";
+
+export const DEMO_CODE = "246810";
+
+// All demo data is SYNTHETIC. Strip photos come from public/demo/*.jpg if the team added them.
+const DEMO_MEDS = [
+  { key: "metformin", display_name: "Metformin 500", generic_name: "Metformin", strength: "500 mg", form: "tablet", quantity_per_dose: "1", slots: ["morning", "night"], food_relation: "after", as_needed: false, name_as_written: "Tab Glycomet 500 1-0-1 PC" },
+  { key: "amlodipine", display_name: "Amlodipine 5", generic_name: "Amlodipine", strength: "5 mg", form: "tablet", quantity_per_dose: "1", slots: ["morning"], food_relation: "any", as_needed: false, name_as_written: "Tab Amlong 5 1-0-0" },
+  { key: "atorvastatin", display_name: "Atorvastatin 10", generic_name: "Atorvastatin", strength: "10 mg", form: "tablet", quantity_per_dose: "1", slots: ["night"], food_relation: "any", as_needed: false, name_as_written: "Tab Atorva 10 HS" },
+  { key: "paracetamol", display_name: "Paracetamol 650", generic_name: "Paracetamol", strength: "650 mg", form: "tablet", quantity_per_dose: "1", slots: [], food_relation: "after", as_needed: true, name_as_written: "Tab Dolo 650 SOS" },
+] as const;
+
+async function demoPhoto(key: string): Promise<Buffer | null> {
+  const p = path.join(process.cwd(), "public", "demo", `${key}.jpg`);
+  if (existsSync(p)) return readFileSync(p);
+  const base = process.env.NEXT_PUBLIC_APP_URL;
+  if (!base) return null;
+  try {
+    const res = await fetch(`${base}/demo/${key}.jpg`, { signal: AbortSignal.timeout(5000) });
+    return res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function ensureDemoFamily(): Promise<string> {
+  const { data: existing } = await db().from("families").select("id").eq("code", DEMO_CODE).maybeSingle();
+  if (existing) return existing.id;
+  const { data: fam, error } = await db().from("families").insert({ code: DEMO_CODE, is_demo: true }).select("id").single();
+  if (error) throw new Error(error.message);
+  const { error: e2 } = await db().from("members").insert([
+    { family_id: fam.id, role: "parent", display_name: "रामेश्वर", language: "hi", slot_times: DEFAULT_SLOT_TIMES, whatsapp_number: process.env.DEMO_PARENT_WA || null },
+    { family_id: fam.id, role: "caregiver", display_name: "Amit", language: "en", whatsapp_number: process.env.DEMO_CAREGIVER_WA || null },
+  ]);
+  if (e2) throw new Error(e2.message);
+  await resetDemoFamily(fam.id);
+  return fam.id;
+}
+
+/** Restore demo medicines, strips and schedule. Members, their devices and WhatsApp links are kept. */
+export async function resetDemoFamily(familyId: string) {
+  await db().from("families").update({ virtual_now: null, fast_mode: false }).eq("id", familyId);
+  await db().from("alerts").delete().eq("family_id", familyId);
+  await db().from("stock_items").delete().eq("family_id", familyId);
+  await db().from("medicines").delete().eq("family_id", familyId); // cascades dose_events
+  await db().from("prescriptions").delete().eq("family_id", familyId);
+
+  const today = istDate();
+  const { data: meds, error } = await db()
+    .from("medicines")
+    .insert(DEMO_MEDS.map(({ key: _k, ...m }) => ({ ...m, slots: [...m.slots], family_id: familyId, start_date: today, source: "manual", confirmed_by_caregiver: true })))
+    .select("id, generic_name");
+  if (error) throw new Error(error.message);
+  const id = (g: string) => meds!.find((m) => m.generic_name === g)!.id;
+
+  const [y, mo] = today.split("-").map(Number);
+  const plusMonths = (n: number) => {
+    const idx = y * 12 + (mo - 1) + n;
+    return endOfMonth(Math.floor(idx / 12), (idx % 12) + 1);
+  };
+  const strips = [
+    { key: "metformin", medicine_id: id("Metformin"), name_read: "Glycomet 500", expiry_date: plusMonths(8), raw: "EXP. " + plusMonths(8).slice(5, 7) + "/" + plusMonths(8).slice(0, 4) },
+    { key: "amlodipine", medicine_id: id("Amlodipine"), name_read: "Amlong 5", expiry_date: addDays(today, 12), raw: null },
+    { key: "atorvastatin", medicine_id: id("Atorvastatin"), name_read: "Atorva 10", expiry_date: plusMonths(-1), raw: "EXP " + plusMonths(-1).slice(5, 7) + "/" + plusMonths(-1).slice(2, 4) },
+  ];
+  for (const s of strips) {
+    const photo = await demoPhoto(s.key);
+    let image_paths: string[] = [];
+    if (photo) image_paths = [await uploadPhoto(`${familyId}/demo/${s.key}.jpg`, photo)];
+    await db().from("stock_items").insert({
+      family_id: familyId,
+      medicine_id: s.medicine_id,
+      name_read: s.name_read,
+      expiry_date: s.expiry_date,
+      expiry_raw_text: s.raw ?? s.expiry_date,
+      expiry_source: "manual_picker",
+      expiry_confidence: 1,
+      image_paths,
+      thumb_path: image_paths[0] ?? null,
+      confirmed_by_caregiver: true,
+    });
+  }
+  await ensureSchedule(familyId, today);
+}
