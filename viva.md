@@ -25,15 +25,15 @@ Be honest: say what you actually did (e.g. "based on our own grandparents / fami
 **6. Why not a pill-reminder app from the Play Store?**
 They're English, text-heavy, need typing, don't read expiry dates, don't read prescriptions, and rarely alert a family member. Ours is Hindi-first, voice-first, photo-first and works on WhatsApp.
 
-**7. Why both a PWA and WhatsApp?**
-WhatsApp is where elderly users already are (voice notes, photos). The PWA gives the richer screens (big strip photos, offline, push) and is what judges can open. Each works if the other fails.
+**7. Why both a PWA and WhatsApp? / Is WhatsApp working?**
+The plan was both: WhatsApp is where elderly users already are, the PWA gives rich screens, offline and push. **Honest status: the WhatsApp bot is code-complete but not live.** Meta refused to let our new Facebook account create the business account the free test number needs. We tested the bot with simulated, signed webhooks (`scripts/wa-sim.mjs`) and say so in the README instead of faking it. The hackathon needs one of voice / WhatsApp-SMS / offline / low-end — we deliver voice, offline and a light app. WhatsApp is still used for *sharing* the join link (phone share sheet, free).
 
 ---
 
 ## B. Product & demo
 
 **8. Walk me through the core flow.**
-Caregiver: scan prescription → confirm → add strips (photo or manual) → done. Parent: phone rings at 8:00 → sees strip photo + hears Hindi → taps "ले ली" or says it → caregiver dashboard turns green. If no response in 30 min → caregiver gets a WhatsApp/push alert.
+Caregiver: scan prescription → confirm → add strips (photo or manual) → done. Parent: phone rings at 8:00 (Web Push) → sees strip photo + hears Hindi → taps "ले ली" or says it → caregiver dashboard turns green. If no response in 30 min → caregiver gets a push alert and it shows on the dashboard.
 
 **9. How can judges test it without waiting for 8 AM?**
 Demo controls (`/demo`): "Simulate 08:00", "+31 min", fast mode, reset. They run the **same scheduler code** (`runTick` in `lib/tick.ts`) on a per-family virtual clock (`families.virtual_now`). Real families use real time via the per-minute cron.
@@ -54,7 +54,7 @@ Tapping "ले ली" still works; `respondToSlot` accepts `taken` for a `miss
 A red banner on Today and on the dose card: "यह पत्ती एक्सपायर हो चुकी है — इसे न लें। नई पत्ती से लें।", plus the FDA-sourced risk text, the source link, and "डॉक्टर/फार्मासिस्ट से पूछें". The caregiver gets an alert.
 
 **14. Can the parent check a strip at the chemist?**
-Yes, "पत्ती जाँचें" on the PWA, or send the photo to the WhatsApp bot. The answer is spoken: "यह दवा मार्च 2027 तक ठीक है।"
+Yes, "पत्ती जाँचें" on the PWA (the WhatsApp version is built but not live). The answer is spoken: "यह दवा मार्च 2027 तक ठीक है।"
 
 ---
 
@@ -167,8 +167,11 @@ We verify `X-Hub-Signature-256` (HMAC-SHA256 of the raw body with the app secret
 **46. What's the 24-hour window?**
 WhatsApp only allows free-form business messages within 24 h of the user's last message. Inside it we send strip photo + interactive buttons; outside it we send a pre-approved utility template with quick-reply buttons whose payload carries the dose id. Each reply re-opens the window.
 
-**47. Why only 5 WhatsApp numbers?**
-Meta's free test number can message up to 5 verified recipients. Going to production needs a business number, verification and per-message charges for templates. So judges test the full product via the PWA link, and we show WhatsApp live on our phones and in the video.
+**47. Why isn't WhatsApp live?**
+Meta blocks new Facebook accounts from creating a business account ("Your Facebook account is too new"), and even the free test number needs one. We had 24 hours and no older account. Activating later needs no code change — create the Meta app from an established account and set 5 env vars. Even then, the free test number reaches only 5 verified phones; production needs a verified business number and paid templates.
+
+**47b. How do you know the bot works if it isn't live?**
+`scripts/wa-sim.mjs` sends signed fake Meta webhooks to a local server: webhook handshake, wrong signature → 401, `JOIN` links the number, "haan le li" marks the doses taken, the "later" button snoozes 15 min, and a Meta retry with the same message id is stored once. What is *not* tested: real delivery, template approval, media download from Meta.
 
 **48. How does authentication work?**
 No passwords. Random 24-byte token per device in localStorage; server stores SHA-256 hash in `devices`; every API call sends `Authorization: Bearer`. Roles (parent/caregiver) are checked per route (`requireMember(req, "caregiver")`). Every query is filtered by the member's `family_id`.
@@ -231,7 +234,7 @@ Yes. The spec (planning document) was written before; all code commits start aft
 Yes, allowed by the rules (Claude Code). We understand and can explain every file — ask us about any function.
 
 **64. What is real and what is mocked?**
-Real: AI reading, schedule, push, voice, missed alerts, offline queue, WhatsApp bot (test number). Synthetic: prescriptions, catalogue, demo family. Not built on purpose: dose advice, interactions, diagnosis.
+Real: AI reading, schedule, push, voice, missed alerts, offline queue, per-minute cron. Built but not live: WhatsApp bot (Meta account restriction). Synthetic: prescriptions, catalogue, demo family. Not built on purpose: dose advice, interactions, diagnosis.
 
 ---
 
@@ -259,8 +262,8 @@ We can't verify swallowing — no app can without a device. We make the honest s
 **70. "Isn't 0.8 an arbitrary threshold?"**
 It's a starting point; `ai_logs` + the eval set tell us how accuracy varies with confidence, and we tune it. It's in one constant (`EXPIRY_CONFIDENCE_MIN` in `lib/strip.ts`).
 
-**71. "Your WhatsApp demo only works on 5 phones — isn't that fake?"**
-No — it's Meta's real Cloud API, real webhook, real messages; the 5-number limit is Meta's free test-number rule. Production needs a verified business number, which costs money and is outside this hackathon's free-only constraint.
+**71. "So your WhatsApp feature is fake?"**
+It's not shown as working anywhere — the README says plainly it's code-complete but not activated, and why. We didn't use unofficial WhatsApp-Web automation because it breaks WhatsApp's terms and can get a number banned. Everything we *demo* is live.
 
 **72. "Web Speech API sends audio to Google, doesn't it?"**
 On Chrome it can use Google's speech service. We only send short replies like "ले ली", not medical records; and the keyword match happens on the device.

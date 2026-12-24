@@ -19,17 +19,18 @@ Hack4Hack · Code Clash 2026 · Round 2 — *AI for Bharat*
 ## What it does
 - 📄 **Prescription → schedule:** caregiver photographs a prescription; AI transcribes each medicine line; our code turns `1-0-1`, `BD`, `TDS`, `HS`, `SOS`, `दिन में दो बार` into reminder times; uncertain lines are flagged **"कृपया जाँचें"** with the cropped line from the photo; the caregiver confirms.
 - 📷 **Strip expiry, two ways:** (A) AI reads the expiry text from a photo — shown with the cropped text and "हमने पढ़ा: EXP 03/2027 → मार्च 2027 के अंत तक"; (B) pick, type or **speak** the date ("मार्च सत्ताईस") — works offline. A failed or unsure photo reading **automatically falls back** to B.
-- 🔔 **Reminders the parent can use without reading:** Web Push + WhatsApp, with the **photo of the actual strip**, Hindi text and **spoken Hindi** (TTS).
-- ✅ **Answer by tap or voice:** "ले ली ✓", "बाद में", "नहीं ली", or say "ले ली" / "haan le li" — on the app or as a WhatsApp voice note.
-- ⚠️ **Missed-dose alert** to the caregiver (WhatsApp + push) after 30 min.
+- 🔔 **Reminders the parent can use without reading:** Web Push notification that opens a screen with the **photo of the actual strip**, Hindi text and **spoken Hindi** (TTS).
+- ✅ **Answer by tap or voice:** "ले ली ✓", "बाद में", "नहीं ली", or say "ले ली" / "haan le li".
+- ⚠️ **Missed-dose alert** to the caregiver (push + dashboard) after 30 min.
 - 🔴 **Expiry warnings** 30 days ahead and on expiry, with **sourced** text (US FDA) — never AI-written medical advice.
-- 🏪 **Check a strip** at the chemist (app camera or send a photo to the WhatsApp bot).
+- 🏪 **Check a strip** at the chemist (app camera; the answer is spoken in Hindi).
+- 📤 **Sharing via WhatsApp** without any API: the caregiver sends the parent's one-tap join link through the phone's share sheet / `wa.me` click-to-chat.
 - 📴 **Offline:** cached Today screen; responses and manual entries queue and sync later.
 
 ## How it works — "AI reads, code decides"
 ```
 PWA (Next.js) ─┐                         ┌─► Gemini (vision/audio → JSON only)
-WhatsApp bot ──┼─► Next.js API (Vercel) ─┤
+Web Push  ◄───┼── Next.js API (Vercel) ─┤
 cron-job.org ──┘   deterministic brain:  └─► Supabase Postgres + private photo bucket
  (every min)       dosePattern · expiry · schedule · strip · risk · intent · tick
 ```
@@ -49,15 +50,16 @@ cron-job.org ──┘   deterministic brain:  └─► Supabase Postgres + pri
 **TODO:** e.g. "Expiry read correctly on x/y photos, avg z s; n correctly fell back to manual; 0 wrong dates shown."
 
 ## Built for Bharat
-Hindi-first UI and voice (Hinglish accepted everywhere) · WhatsApp bot · works on Slow 3G (photos compressed on-device to ~200 KB, system fonts, no heavy libraries) · offline queue · big touch targets and text for elderly users · strip photos instead of text for low-literacy users.
+Hindi-first UI and voice (Hinglish accepted everywhere) · works on Slow 3G (photos compressed on-device to ~200 KB, system fonts, no heavy libraries) · offline queue · big touch targets and text for elderly users · strip photos instead of text for low-literacy users.
 
 ## What is real and what is mocked
-- **Real:** Gemini prescription & strip reading, expiry parsing, schedules, Web Push reminders, Hindi voice in/out, missed-dose alerts, offline queue, WhatsApp bot on Meta's **free test number** (reaches only 5 verified phones, so it is shown live on our phones and in the video).
+- **Real:** Gemini prescription & strip reading, expiry parsing, schedules, Web Push reminders, Hindi voice in/out, missed-dose alerts, offline queue, per-minute scheduler.
+- **WhatsApp bot — code complete, not live.** `lib/waBot.ts` + `/api/whatsapp/webhook` (signature check, JOIN linking, reminders with strip photo + buttons, 24-hour-window/template logic, voice-note and photo handling). It is tested only with **simulated, signed Meta webhooks** (`scripts/wa-sim.mjs`). We could not activate it: Meta refused to let our (new) Facebook account create the business account the free WhatsApp Cloud API test number requires. We chose to say so rather than use unofficial WhatsApp-Web automation, which breaks WhatsApp's terms.
 - **Sample / synthetic:** all prescriptions (hand-written by us with fake names), medicine catalogue (`data/medicineCatalog.json`, `is_sample_data: true`), the demo family.
 - **No personal data:** first names only; no Aadhaar, bank details, OTPs.
 
 ## Tech (all free tiers)
-Next.js 16 (App Router, TypeScript) on Vercel Hobby · Supabase Free (Postgres + Storage) · Google Gemini API free tier (`@google/genai`, JSON-schema output) · zod · Web Push (VAPID, `web-push`) · Meta WhatsApp Cloud API (test number) · cron-job.org (per-minute tick) + Vercel cron (daily) · Web Speech API + `speechSynthesis` · Fuse.js · Tailwind CSS · hand-written service worker + IndexedDB · Vitest.
+Next.js 16 (App Router, TypeScript) on Vercel Hobby · Supabase Free (Postgres + Storage) · Google Gemini API free tier (`@google/genai`, JSON-schema output) · zod · Web Push (VAPID, `web-push`) · Meta WhatsApp Cloud API (code complete, not activated) · cron-job.org (per-minute tick) + Vercel cron (daily) · Web Speech API + `speechSynthesis` · Fuse.js · Tailwind CSS · hand-written service worker + IndexedDB · Vitest.
 
 ## Run locally
 ```bash
@@ -70,7 +72,7 @@ npm run dev                  # http://localhost:3000
 ```
 
 ## Known limitations
-- WhatsApp test number reaches only 5 verified recipients; production needs a verified business number (paid templates).
+- WhatsApp is not live (see above). Even when activated, Meta's free test number reaches only 5 verified phones; production needs a verified business number and paid templates.
 - Web Push on iPhone works only when the PWA is installed to the home screen.
 - One parent per family.
 - Free-tier Gemini: rate limits apply (manual paths always work); free-tier data may be used by Google, so we use synthetic data only.

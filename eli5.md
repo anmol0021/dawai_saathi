@@ -158,7 +158,9 @@ Two equal options:
 - The response applies to the **whole slot** (all medicines due at 8:00), because that is how people take pills: together.
 - **Offline**: the response goes into the IndexedDB **outbox** (`postOrQueue`), the UI says "✓ सेव हो गया (इंटरनेट आने पर भेज देंगे)", and it is sent when the phone is back online (service worker Background Sync on Android, or the `online` event).
 
-### 4.6 WhatsApp bot (`lib/waBot.ts`, `lib/whatsapp.ts`)
+### 4.6 WhatsApp bot (`lib/waBot.ts`, `lib/whatsapp.ts`) — code complete, **not live**
+> **Status (24 Dec, 12:15):** Meta would not let our new Facebook account create the business account that even the free test number needs ("Your Facebook account is too new"). We chose not to fake it and not to use unofficial WhatsApp-Web automation (breaks WhatsApp's terms, can get the number banned, needs an always-on server). The bot below is fully written and was tested with **simulated, signed Meta webhooks** (`scripts/wa-sim.mjs`: handshake, bad signature rejected, JOIN, "haan le li" → taken, "later" button → snooze, Meta retry de-duplicated). Activating it later = create the Meta app from an established account + set 5 env vars; no code changes.
+
 - Meta's **free test number** can message up to **5 verified phones**. Each person links their number by sending `JOIN 123456 <id>` (a link in Settings pre-fills it).
 - The webhook **verifies Meta's signature** (`X-Hub-Signature-256`, HMAC-SHA256 with the app secret), answers **200 immediately**, and does the work in the background with `after()` (Meta retries if we're slow; AI calls take seconds).
 - Retries are **de-duplicated** by WhatsApp message id (unique column).
@@ -183,7 +185,7 @@ Two equal options:
 | Decision | We chose | Why | Why not the alternatives |
 |---|---|---|---|
 | Platform | **PWA** (web app) | A link works on any phone instantly — judges must open a live link; no Play Store review; installable; push + offline supported on Android Chrome | Native Android/Flutter: slower to build in 24 h, judges must install an APK. React Native/Expo: still an install for full features |
-| Second channel | **WhatsApp** | Many elderly users already use WhatsApp daily; voice notes and photos are natural there | SMS: costs money per message, no photos/buttons. IVR calls: paid (Twilio etc. forbidden by our free-only rule) |
+| Second channel | **WhatsApp** (built, not activated — see §4.6) | Many elderly users already use WhatsApp daily; voice notes and photos are natural there | SMS: costs money per message, no photos/buttons. IVR calls: paid (Twilio etc. forbidden by our free-only rule). Telegram: free, but far fewer elderly Indian users and doesn't count as "WhatsApp/SMS". Unofficial WhatsApp-Web libraries: break WhatsApp's terms |
 | Framework | **Next.js (App Router, TypeScript)** | One codebase for UI + API, deploys free on Vercel, server-only code keeps keys safe | Separate React + Express/FastAPI: two deployments, more glue, CORS |
 | Hosting | **Vercel Hobby** | Free, git-push deploys, Mumbai region (`bom1`) close to users and DB | Render/Railway free tiers sleep (cold starts of 30 s+ would kill a live demo) |
 | Database | **Supabase (Postgres)** | Free, real SQL with constraints (unique keys make our scheduler idempotent), built-in file storage for photos | Firebase: NoSQL, harder to enforce uniqueness/joins. MongoDB Atlas: no file storage, weaker constraints |
@@ -248,9 +250,10 @@ Blurry/dark photo · not a prescription · multiple strips in one photo · date 
 ---
 
 ## 8. Real vs mocked (say this honestly)
-- **Real:** AI prescription and strip reading, expiry parsing, schedules, Web Push reminders, Hindi voice in/out, missed-dose alerts, offline queue, WhatsApp bot on Meta's free test number.
+- **Real:** AI prescription and strip reading, expiry parsing, schedules, Web Push reminders, Hindi voice in/out, missed-dose alerts, offline queue, per-minute cron.
+- **Code complete but not live:** WhatsApp bot (Meta blocked our new Facebook account from creating a business account; tested only with simulated webhooks).
 - **Sample/synthetic:** all prescriptions (hand-written by us with fake names), the medicine catalogue (`is_sample_data: true`), the demo family.
-- **Limits:** the WhatsApp test number reaches only 5 verified phones (so WhatsApp is shown live on our phones and in the video); Web Push on iPhone needs the PWA installed; one parent per family; AI accuracy numbers come from our small eval set, not a clinical study.
+- **Limits:** WhatsApp not live (above); Web Push on iPhone needs the PWA installed; one parent per family; AI accuracy numbers come from our small eval set, not a clinical study.
 
 ---
 
