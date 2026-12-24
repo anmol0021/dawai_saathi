@@ -1,12 +1,13 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { api, session } from "@/lib/client/session";
-import { foodText, slotName, type Lang } from "@/lib/i18n";
+import { api } from "@/lib/client/session";
+import { foodText, slotName } from "@/lib/i18n";
 import type { ExpiryStatus } from "@/lib/expiry";
 import type { RiskMessage } from "@/lib/risk";
-import { Btn, Card, Notice, Spinner, StatusChip, TopBar } from "@/components/ui";
+import { Btn, Card, Notice, Spinner, StatusChip, TopBar, useLang } from "@/components/ui";
 import { RiskBlock } from "@/components/ParentToday";
 import { ExpiryInput } from "@/components/ExpiryInput";
+import { Logo } from "@/components/icons";
 
 interface Strip {
   id: string;
@@ -44,7 +45,7 @@ const SOURCE_LABEL: Record<string, { hi: string; en: string }> = {
 };
 
 export default function BoxPage() {
-  const lang: Lang = typeof window === "undefined" ? "hi" : session.lang;
+  const { lang } = useLang();
   const en = lang === "en";
   const [data, setData] = useState<{ medicines: Med[]; unlinked: Strip[] } | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -70,10 +71,10 @@ export default function BoxPage() {
   };
 
   const StripRow = ({ s, first }: { s: Strip; first?: boolean }) => (
-    <div className={`flex flex-col gap-2 rounded-xl border p-3 ${s.status === "expired" ? "border-red-400 bg-red-50" : "border-slate-200"}`}>
+    <div className={`flex flex-col gap-2 rounded-xl border p-3 ${s.status === "expired" ? "border-red-400 bg-red-50" : "border-line"}`}>
       <div className="flex gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {s.thumb ? <img src={s.thumb} alt="" loading="lazy" className="h-16 w-16 rounded-lg object-cover" /> : <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-slate-100 text-2xl">💊</div>}
+        {s.thumb ? <img src={s.thumb} alt="" loading="lazy" className="h-16 w-16 flex-none rounded-2xl object-cover ring-1 ring-line" /> : <div className="flex h-16 w-16 flex-none items-center justify-center rounded-2xl bg-brand-soft"><Logo size={34} /></div>}
         <div className="flex flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <StatusChip status={s.status} lang={lang} />
@@ -84,7 +85,7 @@ export default function BoxPage() {
             EXP {s.expiry_date ?? "?"}
             {s.days_left !== null && s.status !== "expired" ? ` (${s.days_left} ${en ? "days" : "दिन"})` : ""}
           </p>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             {en ? "Source" : "स्रोत"}: {SOURCE_LABEL[s.expiry_source ?? ""]?.[lang] ?? "—"} {s.expiry_raw_text ? `(“${s.expiry_raw_text}”)` : ""}
           </p>
         </div>
@@ -132,7 +133,7 @@ export default function BoxPage() {
                     {foodText(lang, m.food_relation)}
                     {m.end_date ? ` · ${en ? "until" : "तक"} ${m.end_date}` : ""}
                   </p>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-muted">
                     📄 {m.source === "prescription_ai" ? (en ? "From doctor's prescription (confirmed by you)" : "डॉक्टर के पर्चे से (आपने पक्का किया)") : en ? "Added manually" : "हाथ से जोड़ी"}
                     {m.prescription_image && (
                       <>
@@ -149,7 +150,7 @@ export default function BoxPage() {
                 </button>
               </div>
               {allBad && <Notice kind="bad">🛒 {en ? "No valid strip left. Buy a new strip." : "कोई ठीक पत्ती नहीं है। नई पत्ती खरीदें।"}</Notice>}
-              {m.strips.length === 0 && <p className="text-base text-slate-600">{en ? "No strip added yet." : "अभी कोई पत्ती नहीं जोड़ी।"}</p>}
+              {m.strips.length === 0 && <p className="text-base text-muted">{en ? "No strip added yet." : "अभी कोई पत्ती नहीं जोड़ी।"}</p>}
               {m.strips.map((s) => (
                 <StripRow key={s.id} s={s} first={m.use_first_strip_id === s.id} />
               ))}

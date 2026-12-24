@@ -87,7 +87,7 @@ export function ExpiryInput({ lang, initial, onConfirm }: { lang: Lang; initial?
             role="tab"
             aria-selected={tab === k}
             onClick={() => (setTab(k), setSuggest(null), setNote(null))}
-            className={`min-h-14 rounded-2xl border-2 text-lg font-semibold ${tab === k ? "border-brand bg-brand text-white" : "border-slate-300 bg-white"}`}
+            className={`min-h-14 rounded-2xl border-2 text-lg font-semibold ${tab === k ? "border-brand bg-brand text-white" : "border-line bg-white"}`}
           >
             {label}
           </button>
@@ -99,7 +99,7 @@ export function ExpiryInput({ lang, initial, onConfirm }: { lang: Lang; initial?
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col text-lg">
               {en ? "Month" : "महीना"}
-              <select className="min-h-16 rounded-xl border-2 border-slate-300 p-2 text-2xl" value={month} onChange={(e) => setMonth(Number(e.target.value))}>
+              <select className="min-h-16 rounded-xl border-2 border-line p-2 text-2xl" value={month} onChange={(e) => setMonth(Number(e.target.value))}>
                 {Array.from({ length: 12 }, (_, i) => (
                   <option key={i} value={i + 1}>
                     {String(i + 1).padStart(2, "0")} · {monthName(lang, i + 1)}
@@ -109,14 +109,14 @@ export function ExpiryInput({ lang, initial, onConfirm }: { lang: Lang; initial?
             </label>
             <label className="flex flex-col text-lg">
               {en ? "Year" : "साल"}
-              <select className="min-h-16 rounded-xl border-2 border-slate-300 p-2 text-2xl" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+              <select className="min-h-16 rounded-xl border-2 border-line p-2 text-2xl" value={year} onChange={(e) => setYear(Number(e.target.value))}>
                 {years.map((y) => (
                   <option key={y}>{y}</option>
                 ))}
               </select>
             </label>
           </div>
-          <p className="text-base text-slate-600">{en ? "Most strips print only month/year; we treat it as valid until the end of that month." : "ज़्यादातर पत्तियों पर सिर्फ़ महीना/साल होता है; हम उसे महीने के आखिरी दिन तक मानते हैं।"}</p>
+          <p className="text-base text-muted">{en ? "Most strips print only month/year; we treat it as valid until the end of that month." : "ज़्यादातर पत्तियों पर सिर्फ़ महीना/साल होता है; हम उसे महीने के आखिरी दिन तक मानते हैं।"}</p>
           <Btn size="lg" onClick={() => onConfirm({ year, month, day: null, source: "manual_picker", raw: `${String(month).padStart(2, "0")}/${year}` })}>
             ✓ {fmt({ year, month, day: null })}
           </Btn>
@@ -126,7 +126,7 @@ export function ExpiryInput({ lang, initial, onConfirm }: { lang: Lang; initial?
       {tab === "type" && (
         <div className="flex flex-col gap-3">
           <input
-            className="rounded-xl border-2 border-slate-300 p-3 text-2xl"
+            className="rounded-xl border-2 border-line p-3 text-2xl"
             placeholder="03/27, MAR 2027, 31/03/2027"
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
@@ -141,7 +141,7 @@ export function ExpiryInput({ lang, initial, onConfirm }: { lang: Lang; initial?
 
       {tab === "speak" && (
         <div className="flex flex-col gap-3">
-          <p className="text-lg text-slate-700">{en ? "Say e.g. “March 2027”" : "ऐसे बोलें: “मार्च 2027” या “मार्च सत्ताईस”"}</p>
+          <p className="text-lg text-muted">{en ? "Say e.g. “March 2027”" : "ऐसे बोलें: “मार्च 2027” या “मार्च सत्ताईस”"}</p>
           <Btn size="xl" onClick={speakDate} disabled={listening} className={listening ? "pulse" : ""}>
             {listening ? `🎤 ${tr(lang, "listening")}` : tr(lang, "speak")}
           </Btn>

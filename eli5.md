@@ -241,6 +241,15 @@ Real problem raised by our own family: the chemist cuts a few tablets off a stri
 
 ---
 
+## 5b. Look and feel (design choices)
+- **Warm, calm palette** (`app/globals.css` tokens): cream background, white cards with soft depth, deep teal for trust, **saffron** only for "take now", green only for "taken", red only for "expired/missed". Colour always comes with a word or icon (never colour alone).
+- **One job per screen for the parent:** the due dose is the first card; the green **"ले ली"** button is the biggest thing on screen (96 px tall); "बाद में" / "नहीं ली" / mic are secondary.
+- **Real strip photo** on every dose card (placeholder = our logo, not a scary pill emoji).
+- **Inline SVG icons** (`components/icons.tsx`) instead of an icon library — zero extra download; emoji only for warmth, never for meaning.
+- **Elderly sizes:** body 18 px, dose names 30 px, buttons ≥ 56 px tall, line-height 1.5 (Devanagari matras need room).
+- **Caregiver = overview:** stat tiles, one-line timeline rows, weekly grid, icon tiles — the caregiver scans; the parent acts.
+- **Hydration-safe language/role:** values from `localStorage` are read through `useSyncExternalStore` hooks (`useLang`, `useRole`) so the server render and the first client render match — no React re-render of the whole page on cheap phones.
+
 ## 6. The database (`supabase/schema.sql`) table by table
 
 | Table | One row = | Key columns |

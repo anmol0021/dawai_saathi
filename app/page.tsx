@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError, session } from "@/lib/client/session";
 import { Btn, Card, Notice, useLang } from "@/components/ui";
+import { IconBell, IconCamera, IconSpeaker, Logo } from "@/components/icons";
 
 type Step = "lang" | "role" | "caregiver" | "parent";
 
@@ -59,17 +60,36 @@ export default function Home() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 p-5">
-      <div className="mt-4 text-center">
-        <div className="text-6xl" aria-hidden>
-          💊
-        </div>
-        <h1 className="mt-2 text-4xl font-extrabold text-brand">दवाई साथी</h1>
-        <p className="text-lg text-slate-600">{t("tagline")}</p>
+      <div className="mt-6 flex flex-col items-center text-center">
+        <span className="rounded-[1.4rem] shadow-[var(--shadow-lift)]">
+          <Logo size={76} />
+        </span>
+        <h1 className="mt-4 text-5xl font-extrabold tracking-tight text-brand">दवाई साथी</h1>
+        <p className="mt-1 text-lg text-muted">{t("tagline")}</p>
       </div>
 
       {step === "lang" && (
+        <ul className="grid grid-cols-3 gap-2 text-center text-sm text-muted">
+          {[
+            { icon: <IconSpeaker size={26} />, hi: "हिंदी में बोलकर याद", en: "Hindi voice reminders" },
+            { icon: <IconCamera size={26} />, hi: "फोटो से एक्सपायरी", en: "Expiry from a photo" },
+            { icon: <IconBell size={26} />, hi: "छूटे तो परिवार को खबर", en: "Family alerted if missed" },
+          ].map((f) => (
+            <li key={f.en} className="flex flex-col items-center gap-1.5 rounded-2xl bg-white/70 px-2 py-3 ring-1 ring-line">
+              <span className="text-brand">{f.icon}</span>
+              <span className="leading-tight">
+                {f.hi}
+                <br />
+                <span className="text-xs">{f.en}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {step === "lang" && (
         <Card className="flex flex-col gap-4">
-          <h2 className="text-2xl font-bold">भाषा चुनें / Choose language</h2>
+          <h2 className="text-center text-xl font-bold text-muted">भाषा चुनें · Choose language</h2>
           <Btn size="xl" onClick={() => (setLang("hi"), setStep("role"))}>
             हिंदी
           </Btn>
@@ -81,12 +101,21 @@ export default function Home() {
 
       {step === "role" && (
         <div className="flex flex-col gap-4">
-          <Btn size="xl" className="!text-2xl py-4 text-left" onClick={() => setStep("caregiver")}>
-            👨‍👩‍👦 {t("role_caregiver")}
-          </Btn>
-          <Btn size="xl" variant="secondary" className="!text-2xl py-4 text-left" onClick={() => setStep("parent")}>
-            👵 {t("role_parent")}
-          </Btn>
+          <h2 className="px-1 text-xl font-bold text-muted">{en ? "Who is using this phone?" : "यह फ़ोन कौन इस्तेमाल करेगा?"}</h2>
+          <button onClick={() => setStep("parent")} className="flex items-center gap-4 rounded-3xl bg-brand p-5 text-left text-white shadow-[var(--shadow-lift)] active:scale-[0.99]">
+            <span className="text-5xl" aria-hidden>👵</span>
+            <span className="flex flex-col">
+              <span className="text-2xl font-bold leading-snug">{t("role_parent")}</span>
+              <span className="text-base text-teal-50/90">{en ? "Just listen and tap — no typing" : "सिर्फ़ सुनें और दबाएँ — कुछ लिखना नहीं"}</span>
+            </span>
+          </button>
+          <button onClick={() => setStep("caregiver")} className="flex items-center gap-4 rounded-3xl border-2 border-line bg-white p-5 text-left shadow-[var(--shadow-card)] active:scale-[0.99]">
+            <span className="text-5xl" aria-hidden>👨‍👩‍👦</span>
+            <span className="flex flex-col">
+              <span className="text-2xl font-bold leading-snug">{t("role_caregiver")}</span>
+              <span className="text-base text-muted">{en ? "Scan the prescription, add strips, get alerts" : "पर्चा स्कैन करें, पत्तियाँ जोड़ें, सूचना पाएँ"}</span>
+            </span>
+          </button>
           <Btn variant="ghost" onClick={() => setStep("lang")}>
             ← {en ? "Language" : "भाषा"}
           </Btn>
@@ -98,15 +127,15 @@ export default function Home() {
           <h2 className="text-2xl font-bold">{en ? "Set up for your parent" : "माता-पिता के लिए सेट करें"}</h2>
           <label className="flex flex-col gap-1 text-lg">
             {en ? "Your first name" : "आपका नाम"}
-            <input className="rounded-xl border-2 border-slate-300 p-3 text-xl" value={f.caregiver_name} onChange={(e) => setF({ ...f, caregiver_name: e.target.value })} autoComplete="given-name" />
+            <input className="rounded-xl border-2 border-line p-3 text-xl" value={f.caregiver_name} onChange={(e) => setF({ ...f, caregiver_name: e.target.value })} autoComplete="given-name" />
           </label>
           <label className="flex flex-col gap-1 text-lg">
             {en ? "Parent's first name (e.g. Papa, Rameshwar)" : "माता/पिता का नाम (जैसे पापा, रामेश्वर)"}
-            <input className="rounded-xl border-2 border-slate-300 p-3 text-xl" value={f.parent_name} onChange={(e) => setF({ ...f, parent_name: e.target.value })} />
+            <input className="rounded-xl border-2 border-line p-3 text-xl" value={f.parent_name} onChange={(e) => setF({ ...f, parent_name: e.target.value })} />
           </label>
           <label className="flex flex-col gap-1 text-lg">
             {en ? "Parent's language" : "उनकी भाषा"}
-            <select className="rounded-xl border-2 border-slate-300 p-3 text-xl" value={f.parent_language} onChange={(e) => setF({ ...f, parent_language: e.target.value })}>
+            <select className="rounded-xl border-2 border-line p-3 text-xl" value={f.parent_language} onChange={(e) => setF({ ...f, parent_language: e.target.value })}>
               <option value="hi">हिंदी</option>
               <option value="en">English</option>
             </select>
@@ -116,16 +145,16 @@ export default function Home() {
             {(["morning", "afternoon", "night"] as const).map((s) => (
               <label key={s} className="flex flex-col text-base">
                 {t(`slot_${s}`)}
-                <input type="time" className="rounded-xl border-2 border-slate-300 p-2 text-lg" value={f[s]} onChange={(e) => setF({ ...f, [s]: e.target.value })} />
+                <input type="time" className="rounded-xl border-2 border-line p-2 text-lg" value={f[s]} onChange={(e) => setF({ ...f, [s]: e.target.value })} />
               </label>
             ))}
-            <p className="col-span-3 mt-1 text-sm text-slate-600">
+            <p className="col-span-3 mt-1 text-sm text-muted">
               {en
                 ? "These are just the clock times for each part of the day. Reminders go only when a medicine is due at that time — e.g. no afternoon medicine, no afternoon reminder."
                 : "ये बस दिन के हर हिस्से का समय है। याद सिर्फ़ तभी आएगी जब उस समय कोई दवा हो — जैसे दोपहर की दवा नहीं, तो दोपहर में याद नहीं।"}
             </p>
           </fieldset>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted">
             {en
               ? "We only store first names. No phone number, Aadhaar or bank details are needed."
               : "हम सिर्फ़ पहला नाम रखते हैं। फ़ोन नंबर, आधार या बैंक जानकारी नहीं चाहिए।"}
@@ -143,11 +172,11 @@ export default function Home() {
       {step === "parent" && (
         <Card className="flex flex-col gap-4">
           <h2 className="text-2xl font-bold">{en ? "Enter the 6-digit family code" : "6 अंकों का परिवार कोड डालें"}</h2>
-          <p className="text-lg text-slate-600">{en ? "Your son/daughter will send you this code." : "यह कोड आपके बेटे/बेटी भेजेंगे।"}</p>
+          <p className="text-lg text-muted">{en ? "Your son/daughter will send you this code." : "यह कोड आपके बेटे/बेटी भेजेंगे।"}</p>
           <input
             inputMode="numeric"
             maxLength={6}
-            className="rounded-xl border-2 border-slate-300 p-4 text-center text-4xl tracking-[0.4em]"
+            className="rounded-xl border-2 border-line p-4 text-center text-4xl tracking-[0.4em]"
             value={f.code}
             onChange={(e) => setF({ ...f, code: e.target.value.replace(/\D/g, "") })}
             aria-label="family code"
@@ -162,7 +191,7 @@ export default function Home() {
         </Card>
       )}
 
-      <p className="mt-auto text-center text-sm text-slate-500">
+      <p className="mt-auto text-center text-sm text-muted">
         {en ? "Judges: use the test links in the README." : "जज: README के टेस्ट लिंक इस्तेमाल करें।"} · <a className="underline" href="https://github.com/anmol0021/dawai_saathi">GitHub</a>
       </p>
     </main>

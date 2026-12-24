@@ -2,8 +2,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, session } from "@/lib/client/session";
-import { slotName, type Lang } from "@/lib/i18n";
-import { Btn, Card, Notice, Spinner, TopBar } from "@/components/ui";
+import { slotName } from "@/lib/i18n";
+import { Btn, Card, Notice, Spinner, TopBar, useLang } from "@/components/ui";
 
 interface Me {
   me: { id: string; role: string; display_name: string; language: string };
@@ -15,7 +15,7 @@ const SLOTS = ["morning", "afternoon", "evening", "night"] as const;
 
 export default function SettingsPage() {
   const router = useRouter();
-  const lang: Lang = typeof window === "undefined" ? "hi" : session.lang;
+  const { lang } = useLang();
   const en = lang === "en";
   const [me, setMe] = useState<Me | null>(null);
   const [times, setTimes] = useState<Record<string, string>>({});
@@ -50,11 +50,11 @@ export default function SettingsPage() {
               {SLOTS.map((s) => (
                 <label key={s} className="flex flex-col text-lg">
                   {slotName(lang, s)}
-                  <input type="time" className="rounded-xl border-2 border-slate-300 p-2 text-xl" value={times[s] ?? ""} onChange={(e) => setTimes({ ...times, [s]: e.target.value })} />
+                  <input type="time" className="rounded-xl border-2 border-line p-2 text-xl" value={times[s] ?? ""} onChange={(e) => setTimes({ ...times, [s]: e.target.value })} />
                 </label>
               ))}
             </div>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted">
               {en
                 ? "Reminders are sent only for times when a medicine is scheduled. Evening is used only for 4-times-a-day medicines."
                 : "याद सिर्फ़ उन्हीं समय पर आएगी जब कोई दवा हो। शाम का समय सिर्फ़ दिन में 4 बार वाली दवा के लिए है।"}
@@ -65,7 +65,7 @@ export default function SettingsPage() {
 
         <Card className="flex flex-col gap-3">
           <h2 className="text-xl font-bold">WhatsApp</h2>
-          <p className="text-base text-slate-600">
+          <p className="text-base text-muted">
             {en
               ? "Our bot runs on Meta's free test number, which can message only phones the team has verified. Tap to link a phone (it sends a JOIN message)."
               : "हमारा बॉट Meta के मुफ़्त टेस्ट नंबर पर है — सिर्फ़ टीम के पक्के किए फ़ोन पर संदेश जाता है। फ़ोन जोड़ने के लिए दबाएँ (JOIN संदेश जाएगा)।"}
@@ -84,7 +84,7 @@ export default function SettingsPage() {
               )}
             </>
           ) : (
-            <p className="text-base text-slate-500">{en ? "WhatsApp bot not configured on this deployment." : "इस डिप्लॉयमेंट पर WhatsApp बॉट चालू नहीं है।"}</p>
+            <p className="text-base text-muted">{en ? "WhatsApp bot not configured on this deployment." : "इस डिप्लॉयमेंट पर WhatsApp बॉट चालू नहीं है।"}</p>
           )}
         </Card>
 
@@ -96,7 +96,7 @@ export default function SettingsPage() {
           </Card>
         )}
 
-        <Card className="flex flex-col gap-2 text-base text-slate-700">
+        <Card className="flex flex-col gap-2 text-base text-muted">
           <h2 className="text-xl font-bold">{en ? "Privacy" : "निजता"}</h2>
           <p>{en ? "We store first names, medicine names, strip photos and dose times. No Aadhaar, bank details, OTPs or phone numbers (except WhatsApp numbers you link)." : "हम पहला नाम, दवा के नाम, पत्ती की फोटो और दवा के समय रखते हैं। आधार, बैंक, OTP या फ़ोन नंबर नहीं (सिवाय WhatsApp नंबर जो आप जोड़ें)।"}</p>
         </Card>

@@ -1,16 +1,17 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { api, postOrQueue, session } from "@/lib/client/session";
+import { api, postOrQueue } from "@/lib/client/session";
 import { speak } from "@/lib/client/speech";
-import { expiryUntilText, t as tr, type Lang } from "@/lib/i18n";
+import { expiryUntilText, t as tr } from "@/lib/i18n";
 import { expiryStatus, type ExpiryStatus } from "@/lib/expiry";
 import { istDate } from "@/lib/ist";
 import type { RiskMessage } from "@/lib/risk";
-import { Btn, Card, CropImage, Notice, Spinner, StatusChip } from "./ui";
+import { Btn, Card, CropImage, Notice, Spinner, StatusChip, useLang, useRole } from "./ui";
 import { PhotoPicker, type Photo } from "./PhotoPicker";
 import { ExpiryInput, type ExpiryValue } from "./ExpiryInput";
 import { RiskBlock } from "./ParentToday";
 import { decodeQr, type QrResult } from "@/lib/client/qr";
+import { IconCamera, IconDoc, IconMic } from "./icons";
 import { riskStatusSpeech } from "@/lib/expirySpeech";
 
 interface ReadResult {
@@ -55,8 +56,8 @@ type Expiry = Omit<ExpiryValue, "source"> & { source: ExpiryValue["source"] | "p
 type Stage = "choose" | "capture" | "reading" | "result" | "manual" | "bill" | "details" | "saved";
 
 export function StripFlow({ mode }: { mode: "add" | "check" }) {
-  const lang: Lang = typeof window === "undefined" ? "hi" : session.lang;
-  const role = typeof window === "undefined" ? null : session.role;
+  const { lang } = useLang();
+  const role = useRole();
   const en = lang === "en";
   const t = (k: Parameters<typeof tr>[1], v?: Record<string, string | number>) => tr(lang, k, v);
   const [stage, setStage] = useState<Stage>(mode === "add" ? "choose" : "capture");
@@ -250,21 +251,24 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
   return (
     <div className="flex flex-col gap-4">
       {stage === "choose" && (
-        <div className="grid gap-4">
-          <button onClick={() => setStage("capture")} className="flex min-h-32 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-brand bg-white p-4 shadow-sm active:bg-teal-50">
-            <span className="text-4xl">📷</span>
-            <span className="text-2xl font-bold">{en ? "Read from photo" : "फोटो से पढ़ें"}</span>
-            <span className="text-base text-slate-600">{en ? "AI reads the expiry for you" : "AI तारीख पढ़ेगा"}</span>
-          </button>
-          <button onClick={() => setStage("manual")} className="flex min-h-32 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-slate-300 bg-white p-4 shadow-sm active:bg-slate-50">
-            <span className="text-4xl">✍️ 🎤</span>
-            <span className="text-2xl font-bold">{en ? "Enter yourself" : "खुद डालें"}</span>
-            <span className="text-base text-slate-600">{en ? "Pick, type or speak the date (works offline)" : "चुनें, लिखें या बोलें (बिना इंटरनेट भी)"}</span>
-          </button>
-          <button onClick={() => setStage("bill")} className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-slate-300 bg-white p-4 shadow-sm active:bg-slate-50">
-            <span className="text-2xl font-bold">🧾 {en ? "Cut strip? Use the chemist's bill" : "पत्ती कटी है? दुकान का बिल"}</span>
-            <span className="text-base text-slate-600">{en ? "Bills usually list batch + expiry for every medicine" : "बिल पर अक्सर हर दवा का बैच और एक्सपायरी लिखा होता है"}</span>
-          </button>
+        <div className="grid gap-3">
+          {[
+            { to: "capture" as Stage, icon: <IconCamera size={30} />, title: en ? "Read from photo" : "फोटो से पढ़ें", sub: en ? "AI reads the expiry for you" : "AI तारीख पढ़ेगा", primary: true },
+            { to: "manual" as Stage, icon: <IconMic size={30} />, title: en ? "Enter yourself" : "खुद डालें", sub: en ? "Pick, type or speak the date — works offline" : "चुनें, लिखें या बोलें — बिना इंटरनेट भी" },
+            { to: "bill" as Stage, icon: <IconDoc size={30} />, title: en ? "Cut strip? Chemist's bill" : "पत्ती कटी है? दुकान का बिल", sub: en ? "Bills usually list batch + expiry" : "बिल पर अक्सर बैच और एक्सपायरी लिखी होती है" },
+          ].map((o) => (
+            <button
+              key={o.to}
+              onClick={() => setStage(o.to)}
+              className={`flex items-center gap-4 rounded-3xl p-4 text-left shadow-[var(--shadow-card)] active:scale-[0.99] ${o.primary ? "bg-brand text-white" : "border border-line bg-white"}`}
+            >
+              <span className={`flex-none rounded-2xl p-3 ${o.primary ? "bg-white/15" : "bg-brand-soft text-brand"}`}>{o.icon}</span>
+              <span className="flex flex-col">
+                <span className="text-2xl font-bold leading-snug">{o.title}</span>
+                <span className={`text-base ${o.primary ? "text-teal-50/90" : "text-muted"}`}>{o.sub}</span>
+              </span>
+            </button>
+          ))}
         </div>
       )}
 
@@ -321,10 +325,10 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
               {photos[0] && result.ai?.expiry_box_2d && <CropImage src={photos[0].url} box={result.ai.expiry_box_2d} alt="expiry text" />}
               <div className="flex flex-wrap items-center gap-2">
                 <StatusChip status={result.status} lang={lang} />
-                {result.computed_from_mfg && <span className="text-sm text-slate-600">{en ? "computed from MFG + shelf life" : "MFG + अवधि से गणना"}</span>}
+                {result.computed_from_mfg && <span className="text-sm text-muted">{en ? "computed from MFG + shelf life" : "MFG + अवधि से गणना"}</span>}
               </div>
               <p className={`text-3xl font-bold ${result.status === "expired" ? "text-red-700" : result.status === "soon" ? "text-amber-800" : "text-green-800"}`}>{result.speech}</p>
-              <p className="text-lg text-slate-700">{result.message}</p>
+              <p className="text-lg text-muted">{result.message}</p>
               {result.ai?.name_read && (
                 <p className="text-lg">
                   💊 {result.ai.name_read}
@@ -354,14 +358,14 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
           ) : (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {photos[0] && <img src={photos[0].url} alt="" className="max-h-72 w-full rounded-xl object-contain bg-slate-100" />}
+              {photos[0] && <img src={photos[0].url} alt="" className="max-h-72 w-full rounded-xl object-contain bg-stone-100" />}
               <Notice kind="warn">
                 <p className="text-2xl font-semibold">⚪ {result?.message ?? t("date_unclear")}</p>
                 <p className="mt-2">{t("check_result_unknown")}</p>
               </Notice>
               {role === "caregiver" && (
                 <Btn size="lg" onClick={() => setStage("manual")}>
-                  ✍️ {en ? "Enter date yourself" : "तारीख खुद डालें"}
+                  {en ? "Enter date yourself" : "तारीख खुद डालें"}
                 </Btn>
               )}
             </>
@@ -378,7 +382,7 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
           {qrCard}
           {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {photos[0] && <img src={photos[0].url} alt="" className="max-h-64 w-full rounded-xl object-contain bg-slate-100" />}
+          {photos[0] && <img src={photos[0].url} alt="" className="max-h-64 w-full rounded-xl object-contain bg-stone-100" />}
           {!photos[0] && (
             <PhotoPicker label={en ? "📷 Add strip photo (optional, helps the parent recognise it)" : "📷 पत्ती की फोटो (ज़रूरी नहीं — पहचानने में मदद)"} variant="secondary" size="lg" onPhoto={(p) => setPhotos([p])} />
           )}
@@ -389,7 +393,7 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
                 {result.batch_match.name_read ? `, ${result.batch_match.name_read}` : ""}):{" "}
                 {expiryUntilText(lang, result.batch_match.expiry_date, false)}
               </p>
-              <p className="text-base text-slate-700">{en ? "One batch has one expiry date. Please check the name matches." : "एक बैच की एक ही एक्सपायरी होती है। नाम मिलाकर देख लें।"}</p>
+              <p className="text-base text-muted">{en ? "One batch has one expiry date. Please check the name matches." : "एक बैच की एक ही एक्सपायरी होती है। नाम मिलाकर देख लें।"}</p>
               <Btn size="md" onClick={applyBatchMatch}>
                 ✓ {en ? "Use this date" : "यही तारीख लें"}
               </Btn>
@@ -439,7 +443,7 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
           )}
           {bill.items?.length === 0 && !bill.error && <Notice kind="warn">{en ? "No medicines found on the bill." : "बिल पर कोई दवा नहीं मिली।"}</Notice>}
           {bill.items?.map((l, i) => (
-            <div key={i} className={`flex flex-col gap-2 rounded-xl border-2 p-3 ${l.needs_check ? "border-amber-400 bg-amber-50" : "border-slate-200"}`}>
+            <div key={i} className={`flex flex-col gap-2 rounded-xl border-2 p-3 ${l.needs_check ? "border-amber-400 bg-amber-50" : "border-line"}`}>
               <p className="text-xl font-semibold">
                 💊 {l.name}
                 {lang === "hi" && l.name_hi ? ` (${l.name_hi})` : ""}
@@ -486,12 +490,12 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
           {manualStatus && <StatusChip status={manualStatus.status} lang={lang} />}
           <label className="flex flex-col gap-1 text-lg">
             {en ? "Medicine name (as printed)" : "दवा का नाम (जैसा छपा है)"}
-            <input className="rounded-xl border-2 border-slate-300 p-3 text-xl" value={name} onChange={(e) => setName(e.target.value)} />
+            <input className="rounded-xl border-2 border-line p-3 text-xl" value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           {meds.length > 0 && (
             <label className="flex flex-col gap-1 text-lg">
               {en ? "Which scheduled medicine is this?" : "यह कौन सी दवा है (शेड्यूल से)?"}
-              <select className="rounded-xl border-2 border-slate-300 p-3 text-xl" value={medId} onChange={(e) => setMedId(e.target.value)}>
+              <select className="rounded-xl border-2 border-line p-3 text-xl" value={medId} onChange={(e) => setMedId(e.target.value)}>
                 <option value="">{en ? "— Not linked —" : "— नहीं जोड़ी —"}</option>
                 {meds.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -505,7 +509,7 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
           <Btn size="xl" onClick={save}>
             ✓ {en ? "Save to box" : "डिब्बे में सेव करें"}
           </Btn>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             {en ? "Source" : "स्रोत"}:{" "}
             {!expiry
               ? en ? "unknown" : "पता नहीं"

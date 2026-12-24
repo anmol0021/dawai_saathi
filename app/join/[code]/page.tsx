@@ -58,7 +58,7 @@ export default function JoinPage({ params }: { params: Promise<{ code: string }>
           </>
         ) : (
           <>
-            <input className="rounded-xl border-2 border-slate-300 p-3 text-xl" placeholder={en ? "Your first name" : "आपका नाम"} value={name} onChange={(e) => setName(e.target.value)} />
+            <input className="rounded-xl border-2 border-line p-3 text-xl" placeholder={en ? "Your first name" : "आपका नाम"} value={name} onChange={(e) => setName(e.target.value)} />
             <Btn size="lg" disabled={busy || !name} onClick={() => join("caregiver")}>
               {en ? "Join as caregiver" : "जुड़ें"}
             </Btn>

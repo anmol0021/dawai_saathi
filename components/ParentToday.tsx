@@ -8,7 +8,8 @@ import { matchIntent } from "@/lib/intent";
 import { foodText, formatTime, qtyText, slotName, t as tr, type Lang } from "@/lib/i18n";
 import type { MedView, SlotView } from "@/lib/doses";
 import type { RiskMessage } from "@/lib/risk";
-import { Btn, Card, LangToggle, Notice, Spinner } from "./ui";
+import { Btn, Card, LangToggle, Notice, Spinner, useLang } from "./ui";
+import { IconAlert, IconCamera, IconCheck, IconClock, IconFood, IconMic, IconSpeaker, IconX, Logo } from "./icons";
 import { PushCard } from "./PushCard";
 
 interface Banner {
@@ -32,13 +33,11 @@ interface Today {
   family: { is_demo: boolean; virtual_now: string | null };
 }
 
-const medName = (lang: Lang, m: MedView) => (lang === "hi" && m.name_hi ? `${m.name_hi}` : m.name) + (m.strength ? ` ${m.strength}` : "");
-const FOOD_ICON: Record<string, string> = { before: "🍽️⬅️", after: "🍽️✓", with: "🍽️", any: "" };
 
 export function ParentToday({ focusDoseId }: { focusDoseId?: string }) {
   const router = useRouter();
   const params = useSearchParams();
-  const lang: Lang = typeof window === "undefined" ? "hi" : session.lang;
+  const { lang } = useLang();
   const t = (k: Parameters<typeof tr>[1], v?: Record<string, string | number>) => tr(lang, k, v);
   const [data, setData] = useState<Today | null>(null);
   const [offline, setOffline] = useState(false);
@@ -164,38 +163,85 @@ export function ParentToday({ focusDoseId }: { focusDoseId?: string }) {
 
   const clock = data.family.virtual_now ? new Date(data.family.virtual_now) : null;
   const others = data.slots.filter((s) => s !== focusSlot);
+  const expired = data.banners.filter((b) => b.status === "expired");
+  const soon = data.banners.filter((b) => b.status === "soon");
+  const actionable = focusSlot && (focusSlot.status === "due" || focusSlot.status === "upcoming" || focusSlot.status === "missed");
+  const dateLine = new Date(data.now).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4 pb-10 text-xl">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">
-            {lang === "hi" ? `नमस्ते ${data.parent_name} जी 🙏` : `Hello ${data.parent_name} 🙏`}
-          </h1>
-          {clock && (
-            <p className="text-base text-slate-500">
-              ⏱ Demo time: {clock.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })}
-            </p>
-          )}
-        </div>
-        <div className="rounded-full bg-brand px-1 py-1 text-white">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 pb-10 text-xl">
+      {/* Greeting band */}
+      <header className="rounded-b-[2rem] bg-gradient-to-br from-brand to-brand-dark px-5 pb-6 pt-5 text-white shadow-md">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex-none rounded-2xl ring-2 ring-white/30">
+              <Logo size={44} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-base text-teal-50/90">{lang === "hi" ? "नमस्ते 🙏" : "Hello 🙏"}</p>
+              <h1 className="truncate text-3xl font-bold leading-tight">{lang === "hi" ? `${data.parent_name} जी` : data.parent_name}</h1>
+              <p className="text-sm text-teal-50/90">{dateLine}</p>
+            </div>
+          </div>
           <LangToggle />
         </div>
+        {clock && (
+          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm">
+            <IconClock size={16} /> Demo time {clock.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })}
+          </p>
+        )}
       </header>
 
-      {offline && <Notice kind="warn">{lang === "hi" ? "📴 इंटरनेट नहीं है — पुरानी जानकारी दिख रही है" : "📴 Offline — showing saved data"}</Notice>}
+      <div className="flex flex-col gap-4 px-4">
+        {offline && <Notice kind="warn">{lang === "hi" ? "📴 इंटरनेट नहीं है — पुरानी जानकारी दिख रही है" : "📴 Offline — showing saved data"}</Notice>}
+        {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
 
-      <PushCard lang={lang} role="parent" />
+        {/* The one thing to do now */}
+        {focusSlot ? (
+          <SlotCard slot={focusSlot} lang={lang} big>
+            {actionable && (
+              <div className="mt-4 flex flex-col gap-3">
+                {needTap && data.due_speech && (
+                  <Btn size="lg" variant="secondary" className="pulse" onClick={() => speak(data.due_speech!, lang).then(() => setNeedTap(false))}>
+                    <IconSpeaker /> {lang === "hi" ? "सुनें" : "Listen"}
+                  </Btn>
+                )}
+                <Btn size="xl" variant="ok" className="min-h-24 !rounded-3xl !text-4xl" onClick={() => respond("taken", "button")}>
+                  <IconCheck size={40} strokeWidth={3} /> {lang === "hi" ? "ले ली" : "Taken"}
+                </Btn>
+                <div className="grid grid-cols-2 gap-3">
+                  <Btn size="lg" variant="secondary" className="whitespace-nowrap !px-3" onClick={() => respond("later", "button")}>
+                    <IconClock /> {lang === "hi" ? "बाद में" : "Later"}
+                  </Btn>
+                  <Btn size="lg" variant="danger" className="whitespace-nowrap !px-3" onClick={() => respond("not_taken", "button")}>
+                    <IconX /> {t("not_taken")}
+                  </Btn>
+                </div>
+                <Btn size="lg" variant="secondary" onClick={voiceReply} disabled={listening} className={`whitespace-nowrap ${listening ? "pulse" : ""}`}>
+                  <IconMic /> {listening ? t("listening") : lang === "hi" ? "बोलकर बताएँ" : "Say it"}
+                  {!listening && <span className="text-base font-normal text-muted">{lang === "hi" ? "“ले ली”" : "“taken”"}</span>}
+                </Btn>
+              </div>
+            )}
+          </SlotCard>
+        ) : (
+          <Card className="flex flex-col items-center gap-2 py-8 text-center">
+            <span className="rounded-full bg-ok-soft p-3 text-ok">
+              <IconCheck size={36} strokeWidth={3} />
+            </span>
+            <p className="text-2xl font-semibold">{lang === "hi" ? "अभी कोई दवा बाकी नहीं है" : "No medicine due right now"}</p>
+          </Card>
+        )}
 
-      {data.banners
-        .filter((b) => b.status === "expired")
-        .map((b) => (
-          <Card key={b.stock_id} className="flex flex-col gap-2 border-2 border-red-500 bg-red-50">
+        {expired.map((b) => (
+          <Card key={b.stock_id} className="flex flex-col gap-3 !border-2 !border-red-300 !bg-bad-soft">
             <div className="flex gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {b.photo && <img src={b.photo} alt="" className="h-20 w-20 rounded-xl object-cover" />}
+              {b.photo && <img src={b.photo} alt="" className="h-20 w-20 flex-none rounded-2xl object-cover ring-2 ring-red-300" />}
               <div>
-                <p className="text-2xl font-bold text-red-800">🔴 {lang === "hi" && b.name_hi ? b.name_hi : b.name}</p>
+                <p className="flex items-center gap-2 text-2xl font-bold text-bad">
+                  <IconAlert /> {lang === "hi" && b.name_hi ? b.name_hi : b.name}
+                </p>
                 <p className="text-lg font-semibold text-red-900">{b.expired_text}</p>
               </div>
             </div>
@@ -203,108 +249,121 @@ export function ParentToday({ focusDoseId }: { focusDoseId?: string }) {
           </Card>
         ))}
 
-      {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
+        <Link
+          href="/check"
+          className="flex min-h-20 items-center gap-4 rounded-3xl border border-line bg-white px-5 py-3 shadow-[var(--shadow-card)] active:scale-[0.99]"
+        >
+          <span className="rounded-2xl bg-brand-soft p-3 text-brand">
+            <IconCamera size={30} />
+          </span>
+          <span className="flex flex-col">
+            <span className="text-2xl font-bold">{lang === "hi" ? "पत्ती जाँचें" : "Check a strip"}</span>
+            <span className="text-base text-muted">{lang === "hi" ? "फोटो लें — हम तारीख पढ़कर बताएँगे" : "Take a photo — we'll read the date"}</span>
+          </span>
+        </Link>
 
-      {focusSlot ? (
-        <SlotCard slot={focusSlot} lang={lang} big>
-          {(focusSlot.status === "due" || focusSlot.status === "upcoming" || focusSlot.status === "missed") && (
-            <div className="mt-3 flex flex-col gap-3">
-              {needTap && data.due_speech && (
-                <Btn size="lg" variant="secondary" className="pulse" onClick={() => speak(data.due_speech!, lang).then(() => setNeedTap(false))}>
-                  {t("listen")}
-                </Btn>
-              )}
-              <Btn size="xl" variant="ok" className="min-h-24 !text-4xl" onClick={() => respond("taken", "button")}>
-                {t("taken")}
-              </Btn>
-              <div className="grid grid-cols-2 gap-3">
-                <Btn size="lg" variant="secondary" onClick={() => respond("later", "button")}>
-                  ⏰ {lang === "hi" ? "बाद में" : "Later"}
-                </Btn>
-                <Btn size="lg" variant="danger" onClick={() => respond("not_taken", "button")}>
-                  ✗ {t("not_taken")}
-                </Btn>
-              </div>
-              <Btn size="lg" variant="secondary" onClick={voiceReply} disabled={listening} className={listening ? "pulse" : ""}>
-                {listening ? `🎤 ${t("listening")}` : lang === "hi" ? "🎤 बोलकर बताएँ ('ले ली')" : "🎤 Say it ('taken')"}
-              </Btn>
-            </div>
-          )}
-        </SlotCard>
-      ) : (
-        <Card className="text-center text-2xl">{lang === "hi" ? "अभी कोई दवा बाकी नहीं है 👍" : "No medicine due right now 👍"}</Card>
-      )}
+        {others.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <h2 className="px-1 text-2xl font-bold">{lang === "hi" ? "आज की दवाएँ" : "Today's medicines"}</h2>
+            {others.map((s) => (
+              <SlotCard key={s.scheduled_at} slot={s} lang={lang} />
+            ))}
+          </section>
+        )}
 
-      <Btn size="xl" variant="secondary" href="/check" className="!text-2xl">
-        📷 {lang === "hi" ? "पत्ती जाँचें" : "Check a strip"}
-      </Btn>
-
-      {others.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-2xl font-bold">{lang === "hi" ? "आज की दवाएँ" : "Today's medicines"}</h2>
-          {others.map((s) => (
-            <SlotCard key={s.scheduled_at} slot={s} lang={lang} />
-          ))}
-        </section>
-      )}
-
-      {data.banners
-        .filter((b) => b.status === "soon")
-        .map((b) => (
+        {soon.map((b) => (
           <Notice key={b.stock_id} kind="warn">
-            🟡 {lang === "hi" && b.name_hi ? b.name_hi : b.name}: {b.risk?.text}
+            <b>{lang === "hi" && b.name_hi ? b.name_hi : b.name}:</b> {b.risk?.text}
           </Notice>
         ))}
+
+        <PushCard lang={lang} role="parent" />
+      </div>
     </main>
   );
 }
 
-const SLOT_STATUS: Record<SlotView["status"], { hi: string; en: string; cls: string }> = {
-  upcoming: { hi: "बाकी है", en: "Upcoming", cls: "bg-slate-100 text-slate-700" },
-  due: { hi: "अभी लें", en: "Take now", cls: "bg-amber-200 text-amber-950" },
-  taken: { hi: "ले ली ✓", en: "Taken ✓", cls: "bg-green-100 text-green-900" },
-  partial: { hi: "कुछ ली", en: "Partly taken", cls: "bg-amber-100 text-amber-900" },
-  missed: { hi: "छूट गई", en: "Missed", cls: "bg-red-100 text-red-900" },
-  not_taken: { hi: "नहीं ली", en: "Not taken", cls: "bg-red-100 text-red-900" },
+const SLOT_STATUS: Record<SlotView["status"], { hi: string; en: string; chip: string; rail: string }> = {
+  upcoming: { hi: "बाकी है", en: "Upcoming", chip: "bg-stone-100 text-stone-700", rail: "bg-stone-300" },
+  due: { hi: "अभी लें", en: "Take now", chip: "bg-saffron text-white", rail: "bg-saffron" },
+  taken: { hi: "ले ली ✓", en: "Taken ✓", chip: "bg-ok-soft text-green-900", rail: "bg-ok" },
+  partial: { hi: "कुछ ली", en: "Partly taken", chip: "bg-saffron-soft text-amber-900", rail: "bg-amber-400" },
+  missed: { hi: "छूट गई", en: "Missed", chip: "bg-bad-soft text-red-900", rail: "bg-bad" },
+  not_taken: { hi: "नहीं ली", en: "Not taken", chip: "bg-bad-soft text-red-900", rail: "bg-bad" },
 };
 
-export function SlotCard({ slot, lang, big, children }: { slot: SlotView; lang: Lang; big?: boolean; children?: React.ReactNode }) {
+/** "मेटफॉर्मिन 500 mg" — without doubling a strength already in the name ("Metformin 500" + "500 mg"). */
+export function medName(lang: Lang, m: Pick<MedView, "name" | "name_hi" | "strength">): string {
+  const useHi = lang === "hi" && m.name_hi;
+  if (!m.strength) return useHi ? m.name_hi! : m.name;
+  const num = m.strength.match(/[\d.]+/)?.[0];
+  if (useHi) return `${m.name_hi} ${m.strength}`;
+  if (num && new RegExp(`\\b${num}\\b`).test(m.name)) return m.name.replace(new RegExp(`\\b${num}\\b(\\s*(mg|mcg))?`, "i"), m.strength);
+  return `${m.name} ${m.strength}`;
+}
+
+export function SlotCard({ slot, lang, big, compact, children }: { slot: SlotView; lang: Lang; big?: boolean; compact?: boolean; children?: React.ReactNode }) {
   const st = SLOT_STATUS[slot.status];
-  return (
-    <Card className={big ? "border-2 border-brand" : ""}>
-      <div className="flex items-center justify-between">
-        <h3 className={big ? "text-3xl font-bold" : "text-2xl font-semibold"}>
-          {slotName(lang, slot.slot)} · {formatTime(lang, slot.time)}
-        </h3>
-        <span className={`rounded-full px-3 py-1 text-base font-semibold ${st.cls}`}>{st[lang]}</span>
+  if (compact)
+    return (
+      <div className="relative flex items-center gap-3 overflow-hidden rounded-2xl border border-line bg-white py-3 pl-5 pr-3 shadow-[var(--shadow-card)]">
+        <span className={`absolute inset-y-0 left-0 w-1.5 ${st.rail}`} aria-hidden />
+        <div className="w-[4.6rem] flex-none">
+          <p className="text-lg font-bold leading-tight">{slotName(lang, slot.slot)}</p>
+          <p className="text-base text-muted">{formatTime(lang, slot.time)}</p>
+        </div>
+        <p className="min-w-0 flex-1 text-base leading-snug">
+          {slot.meds.map((m) => medName(lang, m)).join(", ")}
+          {slot.meds.some((m) => m.strip?.status === "expired") && <span className="ml-1 font-semibold text-bad">· {lang === "hi" ? "एक्सपायर पत्ती" : "expired strip"}</span>}
+        </p>
+        <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-sm font-bold ${st.chip}`}>{st[lang]}</span>
       </div>
-      <ul className="mt-3 flex flex-col gap-3">
-        {slot.meds.map((m) => (
-          <li key={m.dose_id} className="flex gap-3">
-            {m.strip_photo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={m.strip_photo} alt="" loading="lazy" className={`${big ? "h-28 w-28" : "h-16 w-16"} flex-none rounded-xl object-cover`} />
-            ) : (
-              <div className={`${big ? "h-28 w-28 text-5xl" : "h-16 w-16 text-3xl"} flex flex-none items-center justify-center rounded-xl bg-slate-100`}>💊</div>
-            )}
-            <div className="flex flex-col gap-1">
-              <span className={big ? "text-3xl font-bold" : "text-xl font-semibold"}>{medName(lang, m)}</span>
-              <span className={big ? "text-2xl" : "text-lg"}>
-                {qtyText(lang, m.quantity, m.form)}
-                {foodText(lang, m.food_relation)} {FOOD_ICON[m.food_relation]}
-              </span>
-              <span className="text-sm text-slate-500">📄 {m.source === "prescription_ai" ? tr(lang, "from_prescription") : lang === "hi" ? "परिवार ने डाला" : "Added by family"}</span>
-              {m.strip?.status === "expired" && <span className="text-lg font-bold text-red-700">🔴 {tr(lang, "expired_on_dose")}</span>}
-              {m.strip?.status === "soon" && <span className="text-base text-amber-800">🟡 {tr(lang, "status_soon")}</span>}
-              {m.strip?.status === "unknown" && (
-                <span className="text-base text-slate-700">⚪ {lang === "hi" ? "इस पत्ती की तारीख नहीं पता — परिवार से पूछें" : "This strip's expiry is unknown — ask your family"}</span>
+    );
+  return (
+    <div className={`relative overflow-hidden rounded-3xl border bg-white shadow-[var(--shadow-card)] ${big ? "border-2 border-saffron/60" : "border-line"}`}>
+      <span className={`absolute inset-y-0 left-0 w-2 ${st.rail}`} aria-hidden />
+      <div className={big ? "p-5 pl-6" : "p-4 pl-5"}>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className={`flex items-baseline gap-2 ${big ? "text-3xl font-extrabold" : "text-2xl font-bold"}`}>
+            {slotName(lang, slot.slot)}
+            <span className={`${big ? "text-2xl" : "text-xl"} font-semibold text-muted`}>{formatTime(lang, slot.time)}</span>
+          </h3>
+          <span className={`whitespace-nowrap rounded-full px-3 py-1 text-base font-bold ${st.chip} ${slot.status === "due" ? "pulse" : ""}`}>{st[lang]}</span>
+        </div>
+        <ul className={`flex flex-col ${big ? "mt-4 gap-4" : "mt-3 gap-3"}`}>
+          {slot.meds.map((m) => (
+            <li key={m.dose_id} className="flex gap-4">
+              {m.strip_photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={m.strip_photo} alt="" loading="lazy" className={`${big ? "h-28 w-28" : "h-16 w-16"} flex-none rounded-2xl object-cover ring-1 ring-line`} />
+              ) : (
+                <div className={`${big ? "h-28 w-28" : "h-16 w-16"} flex flex-none items-center justify-center rounded-2xl bg-brand-soft`}>
+                  <Logo size={big ? 56 : 34} />
+                </div>
               )}
-            </div>
-          </li>
-        ))}
-      </ul>
-      {children}
-    </Card>
+              <div className="flex min-w-0 flex-col gap-1">
+                <span className={`${big ? "text-3xl font-extrabold" : "text-xl font-bold"} leading-tight`}>{medName(lang, m)}</span>
+                <span className="flex flex-wrap gap-1.5">
+                  <span className={`rounded-full bg-stone-100 px-2.5 py-0.5 font-semibold ${big ? "text-xl" : "text-base"}`}>{qtyText(lang, m.quantity, m.form)}</span>
+                  {m.food_relation !== "any" && (
+                    <span className={`inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-0.5 text-teal-900 ${big ? "text-xl" : "text-base"}`}>
+                      <IconFood size={big ? 20 : 16} /> {foodText(lang, m.food_relation).replace(/^,\s*/, "")}
+                    </span>
+                  )}
+                </span>
+                <span className="text-sm text-muted">📄 {m.source === "prescription_ai" ? tr(lang, "from_prescription") : lang === "hi" ? "परिवार ने डाला" : "Added by family"}</span>
+                {m.strip?.status === "expired" && <span className="text-lg font-bold text-bad">{tr(lang, "expired_on_dose")}</span>}
+                {m.strip?.status === "soon" && <span className="text-base font-semibold text-warn">{tr(lang, "status_soon")}</span>}
+                {m.strip?.status === "unknown" && (
+                  <span className="text-base text-muted">{lang === "hi" ? "इस पत्ती की तारीख नहीं पता — परिवार से पूछें" : "This strip's expiry is unknown — ask your family"}</span>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -313,7 +372,7 @@ export function RiskBlock({ risk, lang }: { risk: RiskMessage; lang: Lang }) {
     <div className="flex flex-col gap-1 text-lg">
       <p>{risk.text}</p>
       {risk.source_url && (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted">
           {tr(lang, "source")}:{" "}
           <a href={risk.source_url} target="_blank" rel="noreferrer" className="underline">
             {risk.source_title}

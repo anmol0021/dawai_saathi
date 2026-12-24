@@ -1,9 +1,9 @@
 "use client";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { api, ApiError, session } from "@/lib/client/session";
-import { slotName, type Lang } from "@/lib/i18n";
-import { Btn, Card, CropImage, Notice, Spinner, TopBar } from "@/components/ui";
+import { api, ApiError } from "@/lib/client/session";
+import { slotName } from "@/lib/i18n";
+import { Btn, Card, CropImage, Notice, Spinner, TopBar, useLang } from "@/components/ui";
 import { PhotoPicker, type Photo } from "@/components/PhotoPicker";
 
 interface Line {
@@ -51,7 +51,7 @@ const FORMS = ["tablet", "capsule", "syrup", "drops", "inhaler", "injection", "c
 function PrescriptionInner() {
   const params = useSearchParams();
   const router = useRouter();
-  const lang: Lang = typeof window === "undefined" ? "hi" : session.lang;
+  const { lang } = useLang();
   const en = lang === "en";
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [busy, setBusy] = useState(false);
@@ -162,18 +162,18 @@ function PrescriptionInner() {
       {!res && !busy && (
         <Card className="flex flex-col gap-4">
           <p className="text-xl">{en ? "Take a clear photo of the doctor's prescription. AI will read the medicines; you check and confirm." : "डॉक्टर के पर्चे की साफ़ फोटो लें। AI दवाएँ पढ़ेगा, आप जाँचकर पक्का करेंगे।"}</p>
-          <PhotoPicker label={en ? "📷 Take prescription photo" : "📷 पर्चे की फोटो लें"} onPhoto={parse} />
+          <PhotoPicker label={en ? "📷 Take photo" : "📷 पर्चे की फोटो लें"} onPhoto={parse} />
           <Btn variant="ghost" onClick={() => (setRes({ prescription_id: "", image_url: null, ok: false, lines: [] }), addManual())}>
             {en ? "Add medicines manually" : "खुद दवा जोड़ें"}
           </Btn>
-          <p className="text-sm text-slate-500">{en ? "Use synthetic/sample prescriptions for testing. AI only copies what is written; it never decides doses." : "टेस्ट के लिए नकली/नमूना पर्चा इस्तेमाल करें। AI सिर्फ़ लिखा हुआ पढ़ता है, खुराक तय नहीं करता।"}</p>
+          <p className="text-sm text-muted">{en ? "Use synthetic/sample prescriptions for testing. AI only copies what is written; it never decides doses." : "टेस्ट के लिए नकली/नमूना पर्चा इस्तेमाल करें। AI सिर्फ़ लिखा हुआ पढ़ता है, खुराक तय नहीं करता।"}</p>
         </Card>
       )}
 
       {busy && (
         <Card className="flex flex-col items-center gap-3 py-8">
           <Spinner label={en ? "Reading prescription…" : "पर्चा पढ़ रहे हैं…"} />
-          {slow && <p className="text-base text-slate-600">{en ? "Slow network — still trying…" : "नेटवर्क धीमा है — कोशिश जारी है…"}</p>}
+          {slow && <p className="text-base text-muted">{en ? "Slow network — still trying…" : "नेटवर्क धीमा है — कोशिश जारी है…"}</p>}
         </Card>
       )}
 
@@ -196,27 +196,27 @@ function PrescriptionInner() {
                 </p>
               )}
               {l.name_as_written && (
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-muted">
                   {en ? "Written" : "लिखा है"}: “{l.name_as_written}” {l.raw?.dose_pattern_raw && `· ${l.raw.dose_pattern_raw}`} {l.raw?.duration_raw && `· ${l.raw.duration_raw}`} · AI {Math.round(l.ai_confidence * 100)}%
                 </p>
               )}
               <label className="flex flex-col text-lg">
                 {en ? "Medicine name" : "दवा का नाम"}
-                <input className="rounded-xl border-2 border-slate-300 p-2 text-xl" value={l.display_name} onChange={(e) => update(i, { display_name: e.target.value })} />
-                {l.generic_name && <span className="text-sm text-slate-600">= {l.generic_name}{l.name_hi ? ` (${l.name_hi})` : ""}</span>}
+                <input className="rounded-xl border-2 border-line p-2 text-xl" value={l.display_name} onChange={(e) => update(i, { display_name: e.target.value })} />
+                {l.generic_name && <span className="text-sm text-muted">= {l.generic_name}{l.name_hi ? ` (${l.name_hi})` : ""}</span>}
               </label>
               <div className="grid grid-cols-3 gap-2">
                 <label className="flex flex-col text-base">
                   {en ? "Strength" : "ताकत"}
-                  <input className="rounded-xl border-2 border-slate-300 p-2 text-lg" value={l.strength ?? ""} onChange={(e) => update(i, { strength: e.target.value || null })} />
+                  <input className="rounded-xl border-2 border-line p-2 text-lg" value={l.strength ?? ""} onChange={(e) => update(i, { strength: e.target.value || null })} />
                 </label>
                 <label className="flex flex-col text-base">
                   {en ? "Amount" : "मात्रा"}
-                  <input className="rounded-xl border-2 border-slate-300 p-2 text-lg" value={l.quantity_per_dose ?? ""} onChange={(e) => update(i, { quantity_per_dose: e.target.value || null })} />
+                  <input className="rounded-xl border-2 border-line p-2 text-lg" value={l.quantity_per_dose ?? ""} onChange={(e) => update(i, { quantity_per_dose: e.target.value || null })} />
                 </label>
                 <label className="flex flex-col text-base">
                   {en ? "Form" : "रूप"}
-                  <select className="rounded-xl border-2 border-slate-300 p-2 text-lg" value={l.form} onChange={(e) => update(i, { form: e.target.value })}>
+                  <select className="rounded-xl border-2 border-line p-2 text-lg" value={l.form} onChange={(e) => update(i, { form: e.target.value })}>
                     {FORMS.map((f) => (
                       <option key={f}>{f}</option>
                     ))}
@@ -233,7 +233,7 @@ function PrescriptionInner() {
                         key={s}
                         disabled={l.as_needed}
                         onClick={() => update(i, { slots: on ? l.slots.filter((x) => x !== s) : [...l.slots, s] })}
-                        className={`min-h-14 rounded-xl border-2 text-base font-semibold disabled:opacity-40 ${on ? "border-brand bg-brand text-white" : "border-slate-300 bg-white"}`}
+                        className={`min-h-14 rounded-xl border-2 text-base font-semibold disabled:opacity-40 ${on ? "border-brand bg-brand text-white" : "border-line bg-white"}`}
                         aria-pressed={on}
                       >
                         {slotName(lang, s)}
@@ -249,7 +249,7 @@ function PrescriptionInner() {
               <div className="grid grid-cols-2 gap-2">
                 <label className="flex flex-col text-base">
                   {en ? "Food" : "खाना"}
-                  <select className="rounded-xl border-2 border-slate-300 p-2 text-lg" value={l.food_relation} onChange={(e) => update(i, { food_relation: e.target.value })}>
+                  <select className="rounded-xl border-2 border-line p-2 text-lg" value={l.food_relation} onChange={(e) => update(i, { food_relation: e.target.value })}>
                     <option value="any">—</option>
                     <option value="before">{en ? "Before food" : "खाने से पहले"}</option>
                     <option value="after">{en ? "After food" : "खाने के बाद"}</option>
@@ -258,7 +258,7 @@ function PrescriptionInner() {
                 </label>
                 <label className="flex flex-col text-base">
                   {en ? "Days (blank = ongoing)" : "कितने दिन (खाली = लगातार)"}
-                  <input type="number" min={1} className="rounded-xl border-2 border-slate-300 p-2 text-lg" value={l.duration_days ?? ""} onChange={(e) => update(i, { duration_days: e.target.value ? Number(e.target.value) : null })} />
+                  <input type="number" min={1} className="rounded-xl border-2 border-line p-2 text-lg" value={l.duration_days ?? ""} onChange={(e) => update(i, { duration_days: e.target.value ? Number(e.target.value) : null })} />
                 </label>
               </div>
               <Btn variant="danger" size="md" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
