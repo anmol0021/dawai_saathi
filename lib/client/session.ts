@@ -78,3 +78,24 @@ export async function postOrQueue(path: string, json: unknown): Promise<{ queued
     return { queued: true };
   }
 }
+
+/** Log this phone out: server forgets the device token + push subscription, browser unsubscribes. */
+export async function logout(): Promise<void> {
+  let endpoint: string | null = null;
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    const sub = await reg?.pushManager.getSubscription();
+    endpoint = sub?.endpoint ?? null;
+    if (session.token) await api("/api/logout", { method: "POST", json: { endpoint } }).catch(() => {});
+    await sub?.unsubscribe();
+  } catch {
+    /* offline: still log out locally */
+  }
+  session.clear();
+  try {
+    const { kvSet } = await import("./outbox");
+    await kvSet("token", null);
+  } catch {
+    /* ignore */
+  }
+}

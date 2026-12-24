@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { api, ApiError, postOrQueue, session } from "@/lib/client/session";
+import { api, ApiError, logout, postOrQueue, session } from "@/lib/client/session";
 import { canListen, listenOnce, recordClip, speak } from "@/lib/client/speech";
 import { matchIntent } from "@/lib/intent";
 import { foodText, formatTime, qtyText, slotName, t as tr, type Lang } from "@/lib/i18n";
@@ -278,6 +278,22 @@ export function ParentToday({ focusDoseId }: { focusDoseId?: string }) {
         ))}
 
         <PushCard lang={lang} role="parent" />
+
+        <button
+          className="mx-auto mt-4 rounded-full px-4 py-2 text-base text-muted underline underline-offset-4"
+          onClick={async () => {
+            const ok = confirm(
+              lang === "hi"
+                ? "क्या आप सच में इस फ़ोन से लॉग आउट करना चाहते हैं? फिर दवा की याद इस फ़ोन पर नहीं आएगी।"
+                : "Log out of this phone? Medicine reminders will stop on this phone.",
+            );
+            if (!ok) return;
+            await logout();
+            router.replace("/");
+          }}
+        >
+          {lang === "hi" ? "इस फ़ोन से लॉग आउट" : "Log out of this phone"}
+        </button>
       </div>
     </main>
   );

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api, session } from "@/lib/client/session";
+import { api, logout } from "@/lib/client/session";
 import { slotName } from "@/lib/i18n";
 import { Btn, Card, Notice, Spinner, TopBar, useLang } from "@/components/ui";
 
@@ -103,8 +103,9 @@ export default function SettingsPage() {
 
         <Btn
           variant="danger"
-          onClick={() => {
-            session.clear();
+          onClick={async () => {
+            if (!confirm(en ? "Log out of this phone? Alerts will stop on this phone." : "इस फ़ोन से लॉग आउट करें? फिर सूचनाएँ इस फ़ोन पर नहीं आएँगी।")) return;
+            await logout();
             router.replace("/");
           }}
         >
