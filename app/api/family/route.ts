@@ -30,7 +30,8 @@ export const POST = handle(async (req: Request) => {
   const { data: members, error } = await db()
     .from("members")
     .insert([
-      { family_id: family.id, role: "caregiver", display_name: b.caregiver_name, language: b.caregiver_language },
+      // every row must carry the same columns: supabase-js sends missing ones as null in multi-row inserts
+      { family_id: family.id, role: "caregiver", display_name: b.caregiver_name, language: b.caregiver_language, slot_times: DEFAULT_SLOT_TIMES },
       {
         family_id: family.id,
         role: "parent",

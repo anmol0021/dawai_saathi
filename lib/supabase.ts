@@ -3,10 +3,13 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
 let client: SupabaseClient | null = null;
 
+/** Accepts the project URL with or without a copied "/rest/v1/" suffix. */
+export const supabaseUrl = () => process.env.SUPABASE_URL?.trim().replace(/\/(rest\/v1\/?)?$/, "").replace(/\/+$/, "");
+
 /** Server-only Supabase client using the secret (service-role) key. Never import in client components. */
 export function db(): SupabaseClient {
   if (client) return client;
-  const url = process.env.SUPABASE_URL;
+  const url = supabaseUrl();
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY missing");
   client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });

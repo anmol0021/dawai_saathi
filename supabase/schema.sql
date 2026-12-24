@@ -157,3 +157,10 @@ alter table dose_events enable row level security;
 alter table alerts enable row level security;
 alter table wa_messages enable row level security;
 alter table ai_logs enable row level security;
+
+-- Newer Supabase projects don't auto-grant API roles on tables created via SQL.
+-- Grant ONLY the server's service_role; anon/authenticated (browser keys) get nothing.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+revoke all on all tables in schema public from anon, authenticated;

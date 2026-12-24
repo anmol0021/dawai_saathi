@@ -36,17 +36,22 @@ async function demoPhoto(key: string): Promise<Buffer | null> {
 }
 
 export async function ensureDemoFamily(): Promise<string> {
-  const { data: existing } = await db().from("families").select("id").eq("code", DEMO_CODE).maybeSingle();
-  if (existing) return existing.id;
-  const { data: fam, error } = await db().from("families").insert({ code: DEMO_CODE, is_demo: true }).select("id").single();
-  if (error) throw new Error(error.message);
-  const { error: e2 } = await db().from("members").insert([
-    { family_id: fam.id, role: "parent", display_name: "रामेश्वर", language: "hi", slot_times: DEFAULT_SLOT_TIMES, whatsapp_number: process.env.DEMO_PARENT_WA || null },
-    { family_id: fam.id, role: "caregiver", display_name: "Amit", language: "en", whatsapp_number: process.env.DEMO_CAREGIVER_WA || null },
-  ]);
-  if (e2) throw new Error(e2.message);
-  await resetDemoFamily(fam.id);
-  return fam.id;
+  let { data: fam } = await db().from("families").select("id").eq("code", DEMO_CODE).maybeSingle();
+  if (!fam) {
+    const { data, error } = await db().from("families").insert({ code: DEMO_CODE, is_demo: true }).select("id").single();
+    if (error) throw new Error(error.message);
+    fam = data;
+  }
+  const { count } = await db().from("members").select("id", { count: "exact", head: true }).eq("family_id", fam!.id);
+  if (!count) {
+    const { error: e2 } = await db().from("members").insert([
+      { family_id: fam!.id, role: "parent", display_name: "रामेश्वर", language: "hi", slot_times: DEFAULT_SLOT_TIMES, whatsapp_number: process.env.DEMO_PARENT_WA || null },
+      { family_id: fam!.id, role: "caregiver", display_name: "Amit", language: "en", slot_times: DEFAULT_SLOT_TIMES, whatsapp_number: process.env.DEMO_CAREGIVER_WA || null },
+    ]);
+    if (e2) throw new Error(e2.message);
+    await resetDemoFamily(fam!.id);
+  }
+  return fam!.id;
 }
 
 /** Restore demo medicines, strips and schedule. Members, their devices and WhatsApp links are kept. */
