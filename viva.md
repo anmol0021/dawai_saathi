@@ -42,6 +42,9 @@ That's how people take pills — together at 8 AM. One tap is easier for elderly
 **11b. A parent only has morning and night medicines — what goes in the afternoon time?**
 Nothing special. The slot times only define *when* "morning/afternoon/night" is for this parent. Doses are generated only for the slots each medicine uses (`generateDoseEvents` in `lib/schedule.ts`), so no afternoon medicine means no afternoon reminder. The default 14:00 just stays unused until a medicine needs it.
 
+**11c. What if a medicine should start tomorrow, or from tonight?**
+On the confirmation screen: "दवा कब से शुरू करें?" — from the next dose (default), from tonight, from tomorrow morning, or a chosen day and first dose — for all medicines, changeable per medicine. Each card previews the first dose ("पहली खुराक: आज रात 9 बजे") using the same scheduling code the server runs. Doses are never created before the chosen start (`medicines.start_at`). The default also fixed a real bug: confirming at 10 AM used to create today's 8 AM dose, which would immediately raise a false "missed" alert.
+
 **12. What if the parent takes the dose late, after it's marked missed?**
 Tapping "ले ली" still works; `respondToSlot` accepts `taken` for a `missed` dose and records the real response time.
 

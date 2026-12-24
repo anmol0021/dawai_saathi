@@ -65,6 +65,7 @@ create table if not exists medicines (
   as_needed boolean not null default false,
   start_date date not null default (now() at time zone 'Asia/Kolkata')::date,
   end_date date,
+  start_at timestamptz,                            -- first moment a dose may fall ("from tonight"); null = whole start_date
   source text not null check (source in ('prescription_ai','manual')),
   ai_confidence numeric,
   confirmed_by_caregiver boolean not null default false,
@@ -73,6 +74,7 @@ create table if not exists medicines (
   created_at timestamptz not null default now()
 );
 create index if not exists medicines_family_idx on medicines(family_id);
+alter table medicines add column if not exists start_at timestamptz;
 
 create table if not exists stock_items (
   id uuid primary key default gen_random_uuid(),

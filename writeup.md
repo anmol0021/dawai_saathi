@@ -148,7 +148,8 @@ Code map: `app/` pages and API routes · `components/` UI · `lib/` logic (`lib/
 5. **Flags ("कृपया जाँचें")** with human-readable reasons: AI confidence < 0.75 · crossed out · pattern missing/unrecognised · once-daily (time not given) · different amount per time · name not found / partial / suggested. "Duration not written" is informational (treated as ongoing).
 6. **Name verification** (section 3.3) — fast DB lookups (~0.5 s), then the background AI "second look".
 7. **Confirmation screen:** each card shows the **crop of that line** (from `box_2d`, `CropImage` computes CSS background size/position), "लिखा है: 'Tab. Telvas - H' · रोज · AI 85%" (the AI's own confidence — explained in simple words below), the flags, verification status, and editable name / strength / amount / form / सुबह-दोपहर-शाम-रात toggles / food / days / SOS. Lines can be removed or added manually.
-8. **Confirm** `POST /api/medicines`: every non-SOS line must have ≥1 time; rows saved with `source = prescription_ai`, `confirmed_by_caregiver = true`, `end_date = start + days − 1` (a 5-day course from the 24th ends on the 28th); prescription → `confirmed`; schedule generated (3.9).
+8. **"दवा कब से शुरू करें?" (when to start)** — one choice for the whole prescription, changeable per medicine: **अगली खुराक से** (default: from the next dose after now — earlier doses today are never created, so no false "missed" alerts), **आज रात से** (tonight's dose, then every day), **कल सुबह से** (tomorrow morning), or **दूसरा दिन चुनें** (a date up to 90 days ahead + the first dose). Every card previews its first dose — e.g. "पहली खुराक: आज रात 9 बजे" — computed with the same `resolveStart()` + `generateDoseEvents()` the server uses (`lib/schedule.ts`, `components/StartPicker.tsx`). Stored as `medicines.start_date` (course length counts from it) and `medicines.start_at` (no dose is scheduled before it).
+9. **Confirm** `POST /api/medicines`: every non-SOS line must have ≥1 time; rows saved with `source = prescription_ai`, `confirmed_by_caregiver = true`, the chosen start, `end_date = start + days − 1` (a 5-day course starting on the 24th ends on the 28th); prescription → `confirmed`; schedule generated (3.9).
 
 **Measured:** confirmation screen in ~3–6 s; real messy prescriptions (upside-down, crossed-out lines) produced flags on every uncertain line — nothing was scheduled from a guess.
 
@@ -376,7 +377,7 @@ Demo banner (if demo) → "connect parent's phone" card with the family code and
 | `devices` | a logged-in phone | `token_hash` (PK, SHA-256), `member_id` |
 | `push_subscriptions` | a browser that allowed notifications | `endpoint` (unique), `keys` |
 | `prescriptions` | an uploaded prescription | `image_path`, `ai_output` (validated JSON), `status` draft/confirmed |
-| `medicines` | a medicine the parent takes | `slots[]`, `food_relation`, `as_needed`, `start_date`, `end_date`, `source`, `confirmed_by_caregiver`, `bbox`, `active` |
+| `medicines` | a medicine the parent takes | `slots[]`, `food_relation`, `as_needed`, `start_date`, `start_at`, `end_date`, `source`, `confirmed_by_caregiver`, `bbox`, `active` |
 | `stock_items` | a physical strip/box | `expiry_date`, `expiry_raw_text`, `expiry_source` (check constraint), `expiry_confidence`, `batch`, `image_paths`, `thumb_path` |
 | `dose_events` | one dose at one time | `scheduled_at`, `snooze_until`, `status`, `notified_at`, `responded_at`, `response_source`; **unique (medicine_id, scheduled_at)** |
 | `alerts` | one caregiver alert | `kind`, `payload`; **unique (family_id, dedupe_key)** |
@@ -437,6 +438,7 @@ All handlers are wrapped by `handle()`: known errors become JSON with a status c
 | Snooze | **15 min** | |
 | Reminder look-back / alert look-back | **3 h / 6 h** | no stale reminders or alert storms after downtime |
 | Schedule horizon | **3 days** (today + 2), extended daily | |
+| Medicine start | next dose (default) / tonight / tomorrow / a date ≤ **90 days** ahead | doses never fall before the chosen start |
 | Photo upload | **≤ 1280 px, JPEG 0.7, ≤ 300 KB** (server limit 4 MB) | readable for AI, fast on 2G |
 | Thumbnail | **320 px, JPEG 0.6** | |
 | AI timeout / attempts | **20 s**; primary → primary (+1 s) → fallback | |

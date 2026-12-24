@@ -1,5 +1,5 @@
 // Deterministic: confirmed medicines × slot times × days → dose events.
-import { addDays, DateStr, istToInstant } from "./ist";
+import { addDays, DateStr, istDate, istToInstant } from "./ist";
 import type { Slot } from "./dosePattern";
 
 export type SlotTimes = Partial<Record<Slot, string>>; // 'HH:MM' IST
@@ -19,6 +19,37 @@ export interface SchedulableMedicine {
   as_needed: boolean;
   start_date: DateStr;
   end_date: DateStr | null; // inclusive; null = ongoing
+  /** first moment a dose may be scheduled (e.g. "from tonight"); null = whole start_date */
+  start_at?: string | null;
+}
+
+/** When should a new medicine start? Chosen by the caregiver on the confirmation screen. */
+export type StartChoice =
+  | { mode: "next" } // from the next dose after now (default)
+  | { mode: "tonight" } // today's night dose onwards
+  | { mode: "tomorrow" } // tomorrow morning onwards
+  | { mode: "date"; date: DateStr; slot: Slot | null }; // a chosen day, optionally from a chosen dose
+
+/**
+ * Turn a start choice into a start date (for the course length) and the first instant a dose may
+ * fall on. "next" starts right now, so doses earlier today are never created (no false "missed"
+ * alerts for a medicine that hadn't begun).
+ */
+export function resolveStart(choice: StartChoice | null | undefined, now: Date, times: SlotTimes | null | undefined): { start_date: DateStr; start_at: string } {
+  const today = istDate(now);
+  const c = choice ?? { mode: "next" };
+  switch (c.mode) {
+    case "tonight":
+      return { start_date: today, start_at: istToInstant(today, slotTime("night", times)).toISOString() };
+    case "tomorrow": {
+      const d = addDays(today, 1);
+      return { start_date: d, start_at: istToInstant(d, "00:00").toISOString() };
+    }
+    case "date":
+      return { start_date: c.date, start_at: istToInstant(c.date, c.slot ? slotTime(c.slot, times) : "00:00").toISOString() };
+    default:
+      return { start_date: today, start_at: now.toISOString() };
+  }
 }
 
 export interface DoseEventDraft {
@@ -52,11 +83,9 @@ export function generateDoseEvents(
       if (day < med.start_date) continue;
       if (med.end_date && day > med.end_date) break;
       for (const slot of med.slots) {
-        out.push({
-          medicine_id: med.id,
-          slot,
-          scheduled_at: istToInstant(day, slotTime(slot, times)).toISOString(),
-        });
+        const at = istToInstant(day, slotTime(slot, times));
+        if (med.start_at && at.getTime() < new Date(med.start_at).getTime()) continue; // before the chosen start
+        out.push({ medicine_id: med.id, slot, scheduled_at: at.toISOString() });
       }
     }
   }

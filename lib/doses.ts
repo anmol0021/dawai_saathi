@@ -29,6 +29,7 @@ export interface MedicineRow {
   as_needed: boolean;
   start_date: string;
   end_date: string | null;
+  start_at: string | null;
   source: string;
   prescription_id: string | null;
   bbox: number[] | null;

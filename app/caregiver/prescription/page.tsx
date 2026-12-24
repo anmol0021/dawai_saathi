@@ -5,6 +5,8 @@ import { api, ApiError } from "@/lib/client/session";
 import { slotName } from "@/lib/i18n";
 import { Btn, Card, CropImage, Notice, Spinner, TopBar, useLang } from "@/components/ui";
 import { PhotoPicker, type Photo } from "@/components/PhotoPicker";
+import { StartPicker, firstDoseLabel } from "@/components/StartPicker";
+import type { SlotTimes, StartChoice } from "@/lib/schedule";
 
 interface Line {
   name_as_written: string;
@@ -27,6 +29,7 @@ interface Line {
   suggestion?: { display: string; composition: string | null; confidence: number } | null;
   candidates?: { display: string; composition: string | null }[];
   orig?: number; // index in the AI's list (stable even if the user deletes lines)
+  start?: StartChoice; // per-medicine start; undefined = same as the choice above the list
 }
 interface ParseResult {
   prescription_id: string;
@@ -70,6 +73,17 @@ function PrescriptionInner() {
   const loadedDraft = useRef(false);
 
   const [rechecking, setRechecking] = useState(false);
+  const [startAll, setStartAll] = useState<StartChoice>({ mode: "next" });
+  const [times, setTimes] = useState<SlotTimes | null>(null);
+  const [savedSummary, setSavedSummary] = useState<string[]>([]);
+  const setLineStart = (i: number, start: StartChoice | undefined) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, start } : l)));
+
+  useEffect(() => {
+    // parent's clock times, so the "first dose" preview matches the real schedule
+    api<{ members: { role: string; slot_times: SlotTimes }[] }>("/api/me")
+      .then((m) => setTimes(m.members.find((x) => x.role === "parent")?.slot_times ?? null))
+      .catch(() => {});
+  }, []);
 
   /** Show the lines at once; then ask the AI for a second look at names not found in the brand list. */
   function loadLines(prescriptionId: string, ls: Line[]) {
@@ -172,9 +186,11 @@ function PrescriptionInner() {
             duration_days: l.duration_days,
             ai_confidence: res?.prescription_id ? l.ai_confidence : null,
             bbox: l.bbox,
+            start: l.start ?? startAll,
           })),
         },
       });
+      setSavedSummary(lines.map((l) => `${l.display_name}: ${firstDoseLabel(lang, l.start ?? startAll, l.slots, l.as_needed, times)}`));
       setSaved(true);
     } catch (e) {
       setErr(String((e as Error).message));
@@ -189,7 +205,14 @@ function PrescriptionInner() {
     return (
       <main className="mx-auto flex w-full max-w-md flex-col gap-4 p-4 text-center">
         <p className="text-5xl">✅</p>
-        <p className="text-2xl font-bold">{en ? "Schedule created. Reminders will start at the next dose time." : "दवा का समय तय हो गया। अगली खुराक पर याद दिलाएँगे।"}</p>
+        <p className="text-2xl font-bold">{en ? "Schedule created." : "दवा का समय तय हो गया।"}</p>
+        {savedSummary.length > 0 && (
+          <ul className="flex flex-col gap-1 rounded-2xl bg-brand-soft p-3 text-left text-base">
+            {savedSummary.map((t) => (
+              <li key={t}>▶ {t}</li>
+            ))}
+          </ul>
+        )}
         <Btn size="lg" href="/caregiver/strip">
           ➕ {en ? "Now add the strips" : "अब दवा की पत्तियाँ जोड़ें"}
         </Btn>
@@ -228,6 +251,17 @@ function PrescriptionInner() {
               {en ? `AI found ${lines.length} medicines` : `AI को ${lines.length} दवाएँ मिलीं`}
               {res.latency_ms ? ` (${(res.latency_ms / 1000).toFixed(1)} s)` : ""}. {en ? "Check each one — yellow ones need your attention." : "हर दवा जाँचें — पीली वाली पर ध्यान दें।"}
             </Notice>
+          )}
+          {lines.length > 0 && (
+            <Card className="flex flex-col gap-3 !border-2 !border-brand/40">
+              <h2 className="text-xl font-bold">🗓 {en ? "When should these medicines start?" : "दवा कब से शुरू करें?"}</h2>
+              <StartPicker lang={lang} value={startAll} onChange={setStartAll} />
+              <p className="text-sm text-muted">
+                {en
+                  ? "Applies to every medicine below; you can change it for one medicine on its card. No dose is ever scheduled before this."
+                  : "नीचे की सभी दवाओं पर लागू; किसी एक दवा के लिए उसके कार्ड में बदल सकते हैं। इससे पहले कोई खुराक नहीं बनेगी।"}
+              </p>
+            </Card>
           )}
           {lines.map((l, i) => (
             <Card key={i} className={`flex flex-col gap-3 ${l.needs_confirmation ? "border-2 border-amber-400 bg-amber-50" : ""}`}>
@@ -349,6 +383,25 @@ function PrescriptionInner() {
                   {en ? "Days (blank = ongoing)" : "कितने दिन (खाली = लगातार)"}
                   <input type="number" min={1} className="rounded-xl border-2 border-line p-2 text-lg" value={l.duration_days ?? ""} onChange={(e) => update(i, { duration_days: e.target.value ? Number(e.target.value) : null })} />
                 </label>
+              </div>
+              <div className="flex flex-col gap-2 rounded-2xl bg-brand-soft px-3 py-2">
+                <p className="text-base">
+                  ▶ <b>{en ? "First dose" : "पहली खुराक"}:</b> {firstDoseLabel(lang, l.start ?? startAll, l.slots, l.as_needed, times)}
+                </p>
+                {l.start ? (
+                  <>
+                    <StartPicker lang={lang} value={l.start} onChange={(c) => setLineStart(i, c)} compact />
+                    <button type="button" className="self-start text-sm text-brand underline" onClick={() => setLineStart(i, undefined)}>
+                      {en ? "Use the same start as above" : "ऊपर जैसा ही रखें"}
+                    </button>
+                  </>
+                ) : (
+                  !l.as_needed && (
+                    <button type="button" className="self-start text-sm text-brand underline" onClick={() => setLineStart(i, { ...startAll })}>
+                      {en ? "Change the start for this medicine" : "इस दवा के लिए शुरुआत बदलें"}
+                    </button>
+                  )
+                )}
               </div>
               <Btn variant="danger" size="md" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
                 🗑 {en ? "Remove" : "हटाएँ"}
