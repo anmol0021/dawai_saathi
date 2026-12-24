@@ -58,6 +58,12 @@ Yes, "पत्ती जाँचें" on the PWA (the WhatsApp version is bu
 
 ---
 
+**14a. Chemists often sell a cut piece of a strip without the expiry. What then?**
+We never guess. Four ways: (1) photo of the **chemist's bill** — Indian pharmacy bills usually print batch and expiry per item; AI reads the rows, our parser decodes the dates, the user picks the row (bill photo not stored); (2) **same-batch match** — the batch number repeats along the foil and one batch has one expiry, so if another strip of that batch is in the box we suggest its date for confirmation; (3) box photo; (4) "don't know" → saved as *unknown*, never shown as OK, with an "add date later" button. Tested end to end on synthetic images.
+
+**14a2. Can't two different medicines share a batch number?**
+In theory, across manufacturers. That's why it's only a *suggestion* showing the other strip's name ("same batch as GLYCOMET 500") — the human confirms the names match.
+
 **14b. Do you read the QR codes on medicine packs?**
 Yes, on the phone with jsQR — no AI, no network. We parse GS1 `(17)` expiry and `(10)` batch, URLs with `exp=`/`batch=`, or "EXP" text (`lib/qr.ts`, 9 unit tests). The QR is a *second, independent source*: if it agrees with the AI's reading we say so; if not, we warn and make the human look. Not every strip has a QR yet, so it's a bonus, never required.
 
@@ -92,6 +98,9 @@ The prompt explicitly says the prescription may be Hindi, English or mixed, rota
 
 **23. What about latency?**
 Every AI call is logged to `ai_logs` with `latency_ms`. Photos are compressed to ~200 KB on the phone first. The UI shows "पढ़ रहे हैं…" and after 8 s offers "खुद डालें" (enter yourself). Timeout is 20 s. (Quote the measured average from the eval in the README.)
+
+**23a. Did you test on real prescriptions?**
+Yes — two real family prescriptions (names and vitals blacked out before sending to the AI; the photos are never committed to the public repo). Both were very messy, one upside-down, one with lines crossed out with an X. Results: the AI read them in 3–9 s; it flagged the crossed-out lines (we added a `crossed_out` field after seeing this), and our code sent almost every line to the caregiver with a specific reason ("dose pattern not found", "name not in list", "AI not sure"). Nothing was silently scheduled with a guessed dose. It also caught two of our bugs: the AI listed a pharma ad printed on the notepad as a medicine (fixed in the prompt), and loose fuzzy matching mapped an unknown name to the wrong generic (fixed: exact brand match first, strict fuzzy cut-off, tests).
 
 **23b. Why a "Lite" model for medical reading — isn't that risky?**
 Accuracy comes from the system, not the model size: the AI only transcribes, our parser checks plausibility, thresholds send doubtful readings to a human, and a human confirms every save. We picked the model that is fast and *available* (a model that returns 503 during the demo is worse than a smaller one). If Flash-Lite fails or is busy, the call falls back to 3.5 Flash automatically. The eval numbers are what decide, not the name.

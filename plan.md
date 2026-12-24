@@ -126,4 +126,6 @@ All values go into `D:\ai_for_bharat\.env.local` (never committed). Claude alrea
 - 12:15 **WhatsApp dropped (user decision):** Meta: "Facebook account too new to create a business account". Bot code kept; verified with simulated signed webhooks (scripts/wa-sim.mjs). README/eli5/viva say so honestly. Steps E/G in §3 no longer needed.
 - 12:45 S3 QR decode (jsQR on phone + GS1/URL/text parser, 9 tests, verified on synthetic QR strip) and S5 weekly summary (dashboard grid + Sunday alert + demo button + synthetic past week) done.
 - 13:00 **Web Push verified on a real phone** (demo 08:00 → phone rang). pitch.md: 2-min demo script without WhatsApp.
+- 13:40 Real prescriptions (2, family; redacted copies sent to AI; gitignored): messy/upside-down/crossed-out → all uncertain lines flagged. Fixes: `crossed_out` field, ignore printed letterhead, "रोज" = daily, stricter name matching (exact brand → fuzzy ≤0.25 + same first letter), 19 matcher tests.
+- 14:00 **Cut strips** (user's insight): chemist bill reading (/api/bill/read, not stored), same-batch expiry match, "don't know" → unknown + add-date-later in box. Tested end to end on synthetic bill/cut strip.
 - Note: VAPID public key env var is `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (browser needs it), not `VAPID_PUBLIC_KEY` as in spec.

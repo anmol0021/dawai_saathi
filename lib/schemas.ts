@@ -61,3 +61,17 @@ export const SpokenDate = z.object({
   confidence: conf,
 });
 export type SpokenDate = z.infer<typeof SpokenDate>;
+
+export const BillItem = z.object({
+  name: z.string(),
+  batch: nstr,
+  expiry_raw: nstr,
+  quantity: nstr,
+  confidence: conf,
+  box_2d: box,
+});
+export const BillResult = z.object({
+  is_pharmacy_bill: z.boolean(),
+  items: z.array(BillItem),
+});
+export type BillResult = z.infer<typeof BillResult>;

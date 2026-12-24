@@ -308,6 +308,9 @@ export function SlotCard({ slot, lang, big, children }: { slot: SlotView; lang: 
               <span className="text-sm text-slate-500">📄 {m.source === "prescription_ai" ? tr(lang, "from_prescription") : lang === "hi" ? "परिवार ने डाला" : "Added by family"}</span>
               {m.strip?.status === "expired" && <span className="text-lg font-bold text-red-700">🔴 {tr(lang, "expired_on_dose")}</span>}
               {m.strip?.status === "soon" && <span className="text-base text-amber-800">🟡 {tr(lang, "status_soon")}</span>}
+              {m.strip?.status === "unknown" && (
+                <span className="text-base text-slate-700">⚪ {lang === "hi" ? "इस पत्ती की तारीख नहीं पता — परिवार से पूछें" : "This strip's expiry is unknown — ask your family"}</span>
+              )}
             </div>
           </li>
         ))}

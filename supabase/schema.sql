@@ -85,13 +85,17 @@ create table if not exists stock_items (
   mfg_date date,
   expiry_date date,                                -- normalised; end of month for MM/YYYY
   expiry_raw_text text,
-  expiry_source text check (expiry_source in ('photo_ai','manual_picker','manual_typed','manual_voice','qr')),
+  expiry_source text,
   expiry_confidence numeric,
   expiry_bbox jsonb,
   confirmed_by_caregiver boolean not null default false,
   created_at timestamptz not null default now()
 );
 create index if not exists stock_family_idx on stock_items(family_id);
+-- where the expiry date came from (null = unknown, e.g. a cut strip)
+alter table stock_items drop constraint if exists stock_items_expiry_source_check;
+alter table stock_items add constraint stock_items_expiry_source_check
+  check (expiry_source in ('photo_ai','manual_picker','manual_typed','manual_voice','qr','bill','batch_match'));
 
 create table if not exists dose_events (
   id uuid primary key default gen_random_uuid(),

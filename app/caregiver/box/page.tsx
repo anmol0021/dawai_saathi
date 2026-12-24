@@ -6,6 +6,7 @@ import type { ExpiryStatus } from "@/lib/expiry";
 import type { RiskMessage } from "@/lib/risk";
 import { Btn, Card, Notice, Spinner, StatusChip, TopBar } from "@/components/ui";
 import { RiskBlock } from "@/components/ParentToday";
+import { ExpiryInput } from "@/components/ExpiryInput";
 
 interface Strip {
   id: string;
@@ -47,6 +48,7 @@ export default function BoxPage() {
   const en = lang === "en";
   const [data, setData] = useState<{ medicines: Med[]; unlinked: Strip[] } | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [dating, setDating] = useState<string | null>(null); // strip id being given a date
   const load = useCallback(() => api<{ medicines: Med[]; unlinked: Strip[] }>("/api/box").then(setData).catch((e) => setErr(String(e.message))), []);
   useEffect(() => {
     load();
@@ -88,6 +90,21 @@ export default function BoxPage() {
         </div>
       </div>
       {s.risk && s.status === "expired" && <RiskBlock risk={s.risk} lang={lang} />}
+      {s.status === "unknown" &&
+        (dating === s.id ? (
+          <ExpiryInput
+            lang={lang}
+            onConfirm={async (v) => {
+              await api(`/api/strip/${s.id}`, { method: "PATCH", json: { expiry: { year: v.year, month: v.month, day: v.day }, expiry_source: v.source, expiry_raw_text: v.raw } });
+              setDating(null);
+              load();
+            }}
+          />
+        ) : (
+          <Btn size="md" variant="secondary" onClick={() => setDating(s.id)}>
+            📅 {en ? "Add the expiry date" : "एक्सपायरी तारीख डालें"}
+          </Btn>
+        ))}
       <button className="self-end text-sm text-red-700 underline" onClick={() => removeStrip(s.id)}>
         {en ? "Remove strip" : "पत्ती हटाएँ"}
       </button>

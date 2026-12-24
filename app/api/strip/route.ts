@@ -17,7 +17,8 @@ const Body = z.object({
     .object({ year: z.number().int().min(2000).max(2100), month: z.number().int().min(1).max(12), day: z.number().int().min(1).max(31).nullable().optional() })
     .nullable(),
   expiry_raw_text: z.string().max(120).nullable().optional(),
-  expiry_source: z.enum(["photo_ai", "manual_picker", "manual_typed", "manual_voice", "qr"]),
+  // null = date unknown (e.g. a cut strip with no bill): saved honestly as "unknown", never treated as OK
+  expiry_source: z.enum(["photo_ai", "manual_picker", "manual_typed", "manual_voice", "qr", "bill", "batch_match"]).nullable(),
   expiry_confidence: z.number().min(0).max(1).nullable().optional(),
   expiry_bbox: z.array(z.number()).length(4).nullable().optional(),
 });
@@ -61,7 +62,7 @@ export const POST = handle(async (req: Request) => {
       batch: b.batch ?? null,
       expiry_date,
       expiry_raw_text: b.expiry_raw_text ?? null,
-      expiry_source: b.expiry_source,
+      expiry_source: b.expiry ? b.expiry_source : null,
       expiry_confidence: b.expiry_confidence ?? null,
       expiry_bbox: b.expiry_bbox ?? null,
       confirmed_by_caregiver: me.role === "caregiver",

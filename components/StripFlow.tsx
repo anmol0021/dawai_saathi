@@ -29,6 +29,19 @@ interface ReadResult {
   image_paths: string[];
   thumb_path: string | null;
   latency_ms: number;
+  batch_match: { stock_id: string; name_read: string | null; batch: string; expiry_date: string } | null;
+}
+
+interface BillLine {
+  name: string;
+  generic: string | null;
+  name_hi: string | null;
+  batch: string | null;
+  expiry_raw: string | null;
+  expiry: { date: string; year: number; month: number; day: number | null } | null;
+  status: ExpiryStatus;
+  days_left: number | null;
+  needs_check: boolean;
 }
 
 interface Med {
@@ -37,9 +50,9 @@ interface Med {
   generic_name: string | null;
 }
 
-type Expiry = Omit<ExpiryValue, "source"> & { source: ExpiryValue["source"] | "photo_ai" | "qr" };
+type Expiry = Omit<ExpiryValue, "source"> & { source: ExpiryValue["source"] | "photo_ai" | "qr" | "bill" | "batch_match" };
 
-type Stage = "choose" | "capture" | "reading" | "result" | "manual" | "details" | "saved";
+type Stage = "choose" | "capture" | "reading" | "result" | "manual" | "bill" | "details" | "saved";
 
 export function StripFlow({ mode }: { mode: "add" | "check" }) {
   const lang: Lang = typeof window === "undefined" ? "hi" : session.lang;
@@ -57,6 +70,9 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
   const [msg, setMsg] = useState<{ kind: "ok" | "warn" | "bad"; text: string } | null>(null);
   const abort = useRef<AbortController | null>(null);
   const [qr, setQr] = useState<QrResult | null>(null);
+  const [noDate, setNoDate] = useState(false); // saved honestly as "date unknown"
+  const [bill, setBill] = useState<{ busy: boolean; items: BillLine[] | null; error: string | null }>({ busy: false, items: null, error: null });
+  const [extraBatch, setExtraBatch] = useState<string | null>(null);
 
   useEffect(() => {
     if (role === "caregiver")
@@ -97,7 +113,7 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
     }
   }
 
-  function useManual() {
+  function goManual() {
     abort.current?.abort();
     setStage("manual");
   }
@@ -113,12 +129,12 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
     const body = {
       medicine_id: medId || null,
       name_read: name || null,
-      batch: result?.ai?.batch ?? qr?.batch ?? null,
+      batch: result?.ai?.batch ?? qr?.batch ?? extraBatch ?? null,
       image_paths: result?.image_paths ?? [],
       thumb_path: result?.thumb_path ?? null,
       expiry: expiry ? { year: expiry.year, month: expiry.month, day: expiry.day } : null,
       expiry_raw_text: expiry?.raw ?? null,
-      expiry_source: expiry?.source ?? "manual_picker",
+      expiry_source: noDate || !expiry ? null : expiry.source,
       expiry_confidence: expiry?.source === "photo_ai" ? result?.ai?.expiry_confidence ?? null : 1, // human-confirmed
       expiry_bbox: expiry?.source === "photo_ai" ? result?.ai?.expiry_box_2d ?? null : null,
     };
@@ -144,6 +160,9 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
   function reset() {
     setPhotos([]);
     setQr(null);
+    setNoDate(false);
+    setBill({ busy: false, items: null, error: null });
+    setExtraBatch(null);
     setResult(null);
     setExpiry(null);
     setName("");
@@ -154,7 +173,7 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
 
   const today = istDate();
 
-  function useQr() {
+  function applyQr() {
     if (!qr?.expiry) return;
     setExpiry({ year: qr.expiry.year, month: qr.expiry.month, day: qr.expiry.day, source: "qr", raw: qr.raw.slice(0, 120) });
     setStage("details");
@@ -184,12 +203,47 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
           </Btn>
         )}
         {(mode === "add" || role === "caregiver") && qrAgrees !== false && (
-          <Btn size="md" onClick={useQr}>
+          <Btn size="md" onClick={applyQr}>
             ✓ {en ? "Use the QR date" : "QR वाली तारीख लें"}
           </Btn>
         )}
       </div>
     ) : null;
+
+  async function readBill(p: Photo) {
+    setBill({ busy: true, items: null, error: null });
+    const fd = new FormData();
+    fd.append("image", p.blob, "bill.jpg");
+    try {
+      const r = await api<{ ok: boolean; error?: string; items: BillLine[] }>("/api/bill/read", { method: "POST", body: fd });
+      setBill({ busy: false, items: r.items, error: r.ok ? null : r.error ?? "error" });
+    } catch {
+      setBill({ busy: false, items: null, error: "network" });
+    }
+  }
+
+  function applyBillLine(l: BillLine) {
+    if (!l.expiry) return;
+    setExpiry({ year: l.expiry.year, month: l.expiry.month, day: l.expiry.day, source: "bill", raw: `bill: ${l.expiry_raw ?? ""}` });
+    if (!name) setName(l.name);
+    setExtraBatch(l.batch);
+    if (l.generic) {
+      const m = meds.find((x) => (x.generic_name ?? "").toLowerCase() === l.generic!.toLowerCase());
+      if (m) setMedId(m.id);
+    }
+    setNoDate(false);
+    setStage("details");
+  }
+
+  function applyBatchMatch() {
+    const bm = result?.batch_match;
+    if (!bm) return;
+    const [y, mo, d] = bm.expiry_date.split("-").map(Number);
+    const endOfMonth = new Date(Date.UTC(y, mo, 0)).getUTCDate() === d;
+    setExpiry({ year: y, month: mo, day: endOfMonth ? null : d, source: "batch_match", raw: `same batch ${bm.batch} as ${bm.name_read ?? "another strip"}` });
+    setNoDate(false);
+    setStage("details");
+  }
 
   const manualStatus = expiry ? expiryStatus(new Date(Date.UTC(expiry.year, expiry.month - 1 + (expiry.day ? 0 : 1), expiry.day ?? 0)).toISOString().slice(0, 10), today) : null;
 
@@ -206,6 +260,10 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
             <span className="text-4xl">✍️ 🎤</span>
             <span className="text-2xl font-bold">{en ? "Enter yourself" : "खुद डालें"}</span>
             <span className="text-base text-slate-600">{en ? "Pick, type or speak the date (works offline)" : "चुनें, लिखें या बोलें (बिना इंटरनेट भी)"}</span>
+          </button>
+          <button onClick={() => setStage("bill")} className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-slate-300 bg-white p-4 shadow-sm active:bg-slate-50">
+            <span className="text-2xl font-bold">🧾 {en ? "Cut strip? Use the chemist's bill" : "पत्ती कटी है? दुकान का बिल"}</span>
+            <span className="text-base text-slate-600">{en ? "Bills usually list batch + expiry for every medicine" : "बिल पर अक्सर हर दवा का बैच और एक्सपायरी लिखा होता है"}</span>
           </button>
         </div>
       )}
@@ -237,7 +295,7 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
             </Btn>
           )}
           {mode === "add" && (
-            <Btn variant="ghost" onClick={useManual}>
+            <Btn variant="ghost" onClick={goManual}>
               {en ? "Enter yourself instead" : "खुद डालें"}
             </Btn>
           )}
@@ -248,7 +306,7 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
         <Card className="flex flex-col items-center gap-4 py-8">
           <Spinner label={t("reading")} />
           {slow && (
-            <Btn variant="secondary" onClick={mode === "add" ? useManual : () => (abort.current?.abort(), reset())}>
+            <Btn variant="secondary" onClick={mode === "add" ? goManual : () => (abort.current?.abort(), reset())}>
               {mode === "add" ? (en ? "Taking long — enter yourself" : "देर हो रही है — खुद डालें") : en ? "Cancel" : "रद्द करें"}
             </Btn>
           )}
@@ -324,6 +382,35 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
           {!photos[0] && (
             <PhotoPicker label={en ? "📷 Add strip photo (optional, helps the parent recognise it)" : "📷 पत्ती की फोटो (ज़रूरी नहीं — पहचानने में मदद)"} variant="secondary" size="lg" onPhoto={(p) => setPhotos([p])} />
           )}
+          {result?.batch_match && (
+            <div className="flex flex-col gap-2 rounded-2xl border-2 border-teal-400 bg-teal-50 p-3">
+              <p className="text-lg font-semibold">
+                🔗 {en ? "Same batch as a strip already in your box" : "आपके डिब्बे में इसी बैच की दूसरी पत्ती है"} (B.No {result.batch_match.batch}
+                {result.batch_match.name_read ? `, ${result.batch_match.name_read}` : ""}):{" "}
+                {expiryUntilText(lang, result.batch_match.expiry_date, false)}
+              </p>
+              <p className="text-base text-slate-700">{en ? "One batch has one expiry date. Please check the name matches." : "एक बैच की एक ही एक्सपायरी होती है। नाम मिलाकर देख लें।"}</p>
+              <Btn size="md" onClick={applyBatchMatch}>
+                ✓ {en ? "Use this date" : "यही तारीख लें"}
+              </Btn>
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <Btn size="md" variant="secondary" onClick={() => setStage("bill")}>
+              🧾 {en ? "From bill" : "बिल से"}
+            </Btn>
+            <Btn
+              size="md"
+              variant="secondary"
+              onClick={() => {
+                setExpiry(null);
+                setNoDate(true);
+                setStage("details");
+              }}
+            >
+              ❓ {en ? "Don't know" : "पता नहीं"}
+            </Btn>
+          </div>
           <h2 className="text-2xl font-bold">{en ? "Expiry date" : "एक्सपायरी तारीख"}</h2>
           <ExpiryInput
             lang={lang}
@@ -336,11 +423,66 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
         </Card>
       )}
 
-      {stage === "details" && expiry && (
+      {stage === "bill" && (
         <Card className="flex flex-col gap-4">
-          <p className="text-2xl font-bold">
-            📅 {expiryUntilText(lang, `${expiry.year}-${String(expiry.month).padStart(2, "0")}-${String(expiry.day ?? 28).padStart(2, "0")}`, expiry.day === null)}
-          </p>
+          <Notice kind="info">
+            🧾 {en
+              ? "Chemist bills in India usually print the batch and expiry of every medicine. Take a clear photo of the bill. (We don't store the bill photo.)"
+              : "दुकान के बिल पर अक्सर हर दवा का बैच और एक्सपायरी छपी होती है। बिल की साफ़ फोटो लें। (हम बिल की फोटो नहीं रखते।)"}
+          </Notice>
+          {!bill.busy && <PhotoPicker label={en ? "📷 Photo of the bill" : "📷 बिल की फोटो लें"} size="lg" onPhoto={readBill} />}
+          {bill.busy && <Spinner label={t("reading")} />}
+          {bill.error && (
+            <Notice kind="warn">
+              {bill.error === "not_a_bill" ? (en ? "This doesn't look like a chemist bill." : "यह दवा दुकान का बिल नहीं लगता।") : t("photo_unclear")}
+            </Notice>
+          )}
+          {bill.items?.length === 0 && !bill.error && <Notice kind="warn">{en ? "No medicines found on the bill." : "बिल पर कोई दवा नहीं मिली।"}</Notice>}
+          {bill.items?.map((l, i) => (
+            <div key={i} className={`flex flex-col gap-2 rounded-xl border-2 p-3 ${l.needs_check ? "border-amber-400 bg-amber-50" : "border-slate-200"}`}>
+              <p className="text-xl font-semibold">
+                💊 {l.name}
+                {lang === "hi" && l.name_hi ? ` (${l.name_hi})` : ""}
+              </p>
+              <p className="text-base">
+                {l.batch ? `B.No ${l.batch} · ` : ""}EXP “{l.expiry_raw ?? "?"}”{l.expiry ? ` → ${expiryUntilText(lang, l.expiry.date, l.expiry.day === null)}` : ""}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusChip status={l.status} lang={lang} />
+                {l.needs_check && <span className="rounded bg-amber-200 px-2 text-base">{en ? "please check on the bill" : "बिल पर देखकर पक्का करें"}</span>}
+              </div>
+              {l.expiry && (
+                <Btn size="md" onClick={() => applyBillLine(l)}>
+                  ✓ {en ? "This one" : "यह वाली"}
+                </Btn>
+              )}
+            </div>
+          ))}
+          <Btn variant="ghost" onClick={() => setStage("manual")}>
+            {en ? "← Enter yourself instead" : "← खुद डालें"}
+          </Btn>
+        </Card>
+      )}
+
+      {stage === "details" && (expiry || noDate) && (
+        <Card className="flex flex-col gap-4">
+          {expiry ? (
+            <p className="text-2xl font-bold">
+              📅 {expiryUntilText(lang, `${expiry.year}-${String(expiry.month).padStart(2, "0")}-${String(expiry.day ?? 28).padStart(2, "0")}`, expiry.day === null)}
+            </p>
+          ) : (
+            <Notice kind="warn">
+              <p className="text-xl font-semibold">⚪ {en ? "Saving without an expiry date" : "बिना एक्सपायरी तारीख के सेव"}</p>
+              <p>
+                {en
+                  ? "It will show as “date unknown” — never as OK — and we'll remind you to add the date. Ask the chemist, or check the bill."
+                  : "यह “तारीख नहीं पता” दिखेगी — कभी “ठीक है” नहीं — और हम तारीख डालने की याद दिलाएँगे। दुकानदार से पूछें या बिल देखें।"}
+              </p>
+            </Notice>
+          )}
+          {!photos[0] && (
+            <PhotoPicker label={en ? "📷 Strip photo (optional, helps the parent recognise it)" : "📷 पत्ती की फोटो (ज़रूरी नहीं — पहचानने में मदद)"} variant="secondary" size="lg" onPhoto={(p) => setPhotos([p])} />
+          )}
           {manualStatus && <StatusChip status={manualStatus.status} lang={lang} />}
           <label className="flex flex-col gap-1 text-lg">
             {en ? "Medicine name (as printed)" : "दवा का नाम (जैसा छपा है)"}
@@ -364,7 +506,18 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
             ✓ {en ? "Save to box" : "डिब्बे में सेव करें"}
           </Btn>
           <p className="text-sm text-slate-500">
-            {en ? "Source" : "स्रोत"}: {expiry.source === "photo_ai" ? (en ? "read from photo by AI, confirmed by you" : "AI ने फोटो से पढ़ा, आपने पक्का किया") : en ? `entered by you (${expiry.raw})` : `आपने डाला (${expiry.raw})`}
+            {en ? "Source" : "स्रोत"}:{" "}
+            {!expiry
+              ? en ? "unknown" : "पता नहीं"
+              : expiry.source === "photo_ai"
+                ? en ? "read from photo by AI, confirmed by you" : "AI ने फोटो से पढ़ा, आपने पक्का किया"
+                : expiry.source === "bill"
+                  ? en ? `chemist's bill (${expiry.raw})` : `दुकान का बिल (${expiry.raw})`
+                  : expiry.source === "batch_match"
+                    ? en ? expiry.raw : `इसी बैच की दूसरी पत्ती (${expiry.raw})`
+                    : expiry.source === "qr"
+                      ? en ? "QR code on the pack" : "पैक का QR कोड"
+                      : en ? `entered by you (${expiry.raw})` : `आपने डाला (${expiry.raw})`}
           </p>
         </Card>
       )}

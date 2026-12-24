@@ -174,6 +174,13 @@ Two equal options:
 - The warning text is **not written by AI**. It is quoted from the **US FDA consumer page "Don't Be Tempted to Use Expired Medicines"** (public domain), with a Hindi translation a human must verify (`verified_by`). Categories without a source URL are never shown; the fallback is "हमें पक्का नहीं पता। कृपया फार्मासिस्ट या डॉक्टर से पूछें।"
 - We looked for an official Indian consumer page (CDSCO, NHP) and couldn't find/read one on expired medicines — so we say that instead of inventing one.
 
+### 4.7a Cut strips (chemist sold only a few tablets) — `lib/bill.ts`, `/api/bill/read`
+Real problem raised by our own family: the chemist cuts a few tablets off a strip, and the part with "EXP" stays in the shop. Instead of guessing, the app gives four honest ways out:
+1. **🧾 Chemist's bill.** Indian pharmacy bills usually print *Batch* and *Exp* columns. The AI reads each row (name, batch, expiry text — copied exactly, no names/phones/prices), our `parseExpiry()` decodes the date, and the user taps "यह वाली" on the matching row. The bill photo is **not stored** (it can contain the customer's name). Source saved as `bill`.
+2. **🔗 Same batch.** The batch number (B.No) is usually printed several times along the foil, so even a cut piece shows it. A batch is one production run with one expiry date — so if another strip in the box has the same batch and a known date, we suggest it ("इसी बैच की दूसरी पत्ती…"). Batch text is normalised (`GX 24117` = `gx-24117`). Source `batch_match`. The human checks the name matches.
+3. **📦 Box photo** (box usually has the full date).
+4. **❓ Don't know.** Saved with `expiry_date = null` → status **unknown**, which is *never* treated as OK: the parent's card says "इस पत्ती की तारीख नहीं पता — परिवार से पूछें", the caregiver gets "no valid strip" if that's the only strip, and the box shows **"📅 एक्सपायरी तारीख डालें"** to add it later.
+
 ### 4.7b QR codes on packs (`lib/qr.ts`, `lib/client/qr.ts`)
 - Many Indian medicine packs now carry a QR / 2D code. When a strip photo is taken, the phone tries to decode a QR **locally** with jsQR (no network, no AI; loaded only on the strip screens).
 - `parseQrPayload()` understands three shapes: **GS1** (`(01)GTIN(17)YYMMDD(10)BATCH`, also the raw form with invisible separators; `DD=00` means end of month), a **URL** with `exp=`/`batch=` parameters, or **text** containing an "EXP" label. Anything else → nothing (never a guess).

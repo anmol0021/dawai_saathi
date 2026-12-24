@@ -25,6 +25,7 @@ Hack4Hack · Code Clash 2026 · Round 2 — *AI for Bharat*
 - 🔴 **Expiry warnings** 30 days ahead and on expiry, with **sourced** text (US FDA) — never AI-written medical advice.
 - 🏪 **Check a strip** at the chemist (app camera; the answer is spoken in Hindi).
 - 📤 **Sharing via WhatsApp** without any API: the caregiver sends the parent's one-tap join link through the phone's share sheet / `wa.me` click-to-chat.
+- ✂️ **Cut strips** (chemists often sell a few tablets cut from a strip, so the EXP print is missing): the app never guesses. It offers (1) 🧾 **photo of the chemist's bill** — Indian pharmacy bills usually print batch + expiry per item; AI reads the rows, our parser decodes each date; (2) 🔗 **same-batch match** — the batch number is printed repeatedly on the foil, and one batch has one expiry, so if another strip of that batch is in the box we suggest its date; (3) box photo; (4) ❓ **"don't know"** — saved as *date unknown*, never shown as OK, with a "📅 add date later" button.
 - 🔳 **QR on the pack:** if the strip/box has a QR code (GS1 `(17)` expiry / `(10)` batch, a URL with `exp=`/`batch=`, or text with "EXP"), it is decoded **on the phone** (jsQR, no AI) and cross-checked against the AI's reading — if they disagree, the app says so and asks the human to look.
 - 📊 **Weekly summary:** 7-day grid on the caregiver dashboard + a Sunday alert, e.g. "इस हफ्ते रामेश्वर जी ने 10/12 खुराक लीं। 2 छूटीं: शनि सुबह, सोम रात।" (template text, not AI).
 - 📴 **Offline:** cached Today screen; responses and manual entries queue and sync later.

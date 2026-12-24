@@ -61,3 +61,20 @@ Return {"transcript": "...", "intent": "...", "confidence": 0.0-1.0}. If confide
 export const SPOKEN_DATE_PROMPT = `The user is saying a medicine expiry date in Hindi, English, or mixed (e.g. "march 2027", "teen sattaais", "मार्च दो हज़ार सत्ताईस", "zero three twenty seven").
 Return {"transcript": "...", "month": 1-12 or null, "year": 4-digit or null, "day": 1-31 or null, "confidence": 0.0-1.0}.
 If unsure about month or year, return null for it. Do not guess.`;
+
+export const BILL_PROMPT = `This is a photo of an Indian pharmacy (chemist) bill / invoice / cash memo. It may be printed or handwritten, crumpled or at an angle.
+Indian pharmacy bills usually have columns like "Product/Item", "Batch/B.No", "Exp/Expiry", "Qty", "MRP".
+
+For each MEDICINE line return:
+- name: the product name exactly as printed
+- batch: the batch number exactly as printed, else null
+- expiry_raw: the expiry text EXACTLY as printed in that row (e.g. "03/27", "MAR-27", "3/2027"), else null
+- quantity: as printed, else null
+- confidence: 0.0-1.0 that name, batch and expiry of this row are read exactly right
+- box_2d: bounding box of the row [ymin, xmin, ymax, xmax] normalised 0-1000, or null
+
+RULES:
+- Copy characters exactly; do not reformat dates; if any digit of a date is unclear, expiry_raw = null.
+- Do NOT include the patient/customer name, phone numbers, addresses, GSTIN, doctor name, prices or totals.
+- If this is not a pharmacy bill, return {"is_pharmacy_bill": false, "items": []}.
+Return JSON only.`;

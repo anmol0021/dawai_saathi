@@ -8,6 +8,8 @@ import { decideStrip } from "@/lib/strip";
 import { asLang } from "@/lib/i18n";
 import { familyNow, getFamily } from "@/lib/doses";
 import { istDate } from "@/lib/ist";
+import { normBatch } from "@/lib/bill";
+import { db } from "@/lib/supabase";
 
 export const maxDuration = 60;
 
@@ -44,5 +46,22 @@ export const POST = handle(async (req: Request) => {
       })
     : { ok: false, data: null, error: "rate_limited" as const, latency_ms: 0, model: "" };
 
-  return Response.json({ ...decideStrip(ai, lang, today), image_paths, thumb_path, latency_ms: ai.latency_ms, ai_error: ai.error });
+  const decision = decideStrip(ai, lang, today);
+
+  // Cut strip? The batch number is usually printed several times along the foil. If another strip
+  // in this family's box has the SAME batch and a known date, it has the same expiry (one batch =
+  // one expiry date). Offered as a suggestion; a human confirms.
+  let batch_match: { stock_id: string; name_read: string | null; batch: string; expiry_date: string } | null = null;
+  const b = normBatch(decision.ai?.batch);
+  if (decision.fallback_required && b.length >= 3) {
+    const { data: others } = await db()
+      .from("stock_items")
+      .select("id, name_read, batch, expiry_date")
+      .eq("family_id", me.family_id)
+      .not("batch", "is", null)
+      .not("expiry_date", "is", null);
+    const hit = (others ?? []).find((o) => normBatch(o.batch) === b);
+    if (hit) batch_match = { stock_id: hit.id, name_read: hit.name_read, batch: hit.batch, expiry_date: hit.expiry_date };
+  }
+  return Response.json({ ...decision, batch_match, image_paths, thumb_path, latency_ms: ai.latency_ms, ai_error: ai.error });
 });
