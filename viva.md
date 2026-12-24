@@ -44,6 +44,9 @@ Demo controls (`/demo`): "Simulate 08:00", "+31 min", fast mode, reset. They run
 **11. Why does one "ले ली" mark all medicines in that slot?**
 That's how people take pills — together at 8 AM. One tap is easier for elderly users. (If needed, per-medicine marking is a small change.)
 
+**11b. A parent only has morning and night medicines — what goes in the afternoon time?**
+Nothing special. The slot times only define *when* "morning/afternoon/night" is for this parent. Doses are generated only for the slots each medicine uses (`generateDoseEvents` in `lib/schedule.ts`), so no afternoon medicine means no afternoon reminder. The default 14:00 just stays unused until a medicine needs it.
+
 **12. What if the parent takes the dose late, after it's marked missed?**
 Tapping "ले ली" still works; `respondToSlot` accepts `taken` for a `missed` dose and records the real response time.
 

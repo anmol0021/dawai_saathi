@@ -54,6 +54,11 @@ export default function SettingsPage() {
                 </label>
               ))}
             </div>
+            <p className="text-sm text-slate-600">
+              {en
+                ? "Reminders are sent only for times when a medicine is scheduled. Evening is used only for 4-times-a-day medicines."
+                : "याद सिर्फ़ उन्हीं समय पर आएगी जब कोई दवा हो। शाम का समय सिर्फ़ दिन में 4 बार वाली दवा के लिए है।"}
+            </p>
             <Btn onClick={saveTimes}>{en ? "Save times" : "समय सेव करें"}</Btn>
           </Card>
         )}

@@ -119,6 +119,11 @@ export default function Home() {
                 <input type="time" className="rounded-xl border-2 border-slate-300 p-2 text-lg" value={f[s]} onChange={(e) => setF({ ...f, [s]: e.target.value })} />
               </label>
             ))}
+            <p className="col-span-3 mt-1 text-sm text-slate-600">
+              {en
+                ? "These are just the clock times for each part of the day. Reminders go only when a medicine is due at that time — e.g. no afternoon medicine, no afternoon reminder."
+                : "ये बस दिन के हर हिस्से का समय है। याद सिर्फ़ तभी आएगी जब उस समय कोई दवा हो — जैसे दोपहर की दवा नहीं, तो दोपहर में याद नहीं।"}
+            </p>
           </fieldset>
           <p className="text-sm text-slate-600">
             {en
