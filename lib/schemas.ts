@@ -71,7 +71,8 @@ export const BillItem = z.object({
   box_2d: box,
 });
 export const BillResult = z.object({
-  is_pharmacy_bill: z.boolean(),
+  // what the photo actually shows, so a wrong upload gets a helpful pointer instead of a dead end
+  document_type: z.enum(["pharmacy_bill", "prescription", "medicine_pack", "other"]),
   items: z.array(BillItem),
 });
 export type BillResult = z.infer<typeof BillResult>;

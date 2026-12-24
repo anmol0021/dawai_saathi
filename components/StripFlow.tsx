@@ -72,7 +72,7 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
   const abort = useRef<AbortController | null>(null);
   const [qr, setQr] = useState<QrResult | null>(null);
   const [noDate, setNoDate] = useState(false); // saved honestly as "date unknown"
-  const [bill, setBill] = useState<{ busy: boolean; items: BillLine[] | null; error: string | null }>({ busy: false, items: null, error: null });
+  const [bill, setBill] = useState<{ busy: boolean; items: BillLine[] | null; error: string | null; docType?: string }>({ busy: false, items: null, error: null });
   const [extraBatch, setExtraBatch] = useState<string | null>(null);
 
   useEffect(() => {
@@ -216,8 +216,8 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
     const fd = new FormData();
     fd.append("image", p.blob, "bill.jpg");
     try {
-      const r = await api<{ ok: boolean; error?: string; items: BillLine[] }>("/api/bill/read", { method: "POST", body: fd });
-      setBill({ busy: false, items: r.items, error: r.ok ? null : r.error ?? "error" });
+      const r = await api<{ ok: boolean; error?: string; document_type?: string; items: BillLine[] }>("/api/bill/read", { method: "POST", body: fd });
+      setBill({ busy: false, items: r.items, error: r.ok ? null : r.error ?? "error", docType: r.document_type });
     } catch {
       setBill({ busy: false, items: null, error: "network" });
     }
@@ -431,14 +431,39 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
         <Card className="flex flex-col gap-4">
           <Notice kind="info">
             🧾 {en
-              ? "Chemist bills in India usually print the batch and expiry of every medicine. Take a clear photo of the bill. (We don't store the bill photo.)"
-              : "दुकान के बिल पर अक्सर हर दवा का बैच और एक्सपायरी छपी होती है। बिल की साफ़ फोटो लें। (हम बिल की फोटो नहीं रखते।)"}
+              ? "Use the medicine SHOP's bill / cash memo — not the doctor's prescription. Shop bills usually print batch and expiry for every medicine. (We don't store the bill photo.)"
+              : "दवा की दुकान का बिल / कैश मेमो इस्तेमाल करें — डॉक्टर का पर्चा नहीं। दुकान के बिल पर अक्सर हर दवा का बैच और एक्सपायरी छपी होती है। (हम बिल की फोटो नहीं रखते।)"}
           </Notice>
           {!bill.busy && <PhotoPicker label={en ? "📷 Photo of the bill" : "📷 बिल की फोटो लें"} size="lg" onPhoto={readBill} />}
           {bill.busy && <Spinner label={t("reading")} />}
-          {bill.error && (
+          {bill.error && bill.docType === "prescription" && (
             <Notice kind="warn">
-              {bill.error === "not_a_bill" ? (en ? "This doesn't look like a chemist bill." : "यह दवा दुकान का बिल नहीं लगता।") : t("photo_unclear")}
+              <p className="font-semibold">{en ? "This is a doctor's prescription, not the shop's bill." : "यह डॉक्टर का पर्चा है, दुकान का बिल नहीं।"}</p>
+              <p className="mt-1">
+                {en
+                  ? "Prescriptions don't print expiry dates. To add these medicines to the schedule, use Prescription."
+                  : "पर्चे पर एक्सपायरी नहीं लिखी होती। इन दवाओं का समय तय करने के लिए 'पर्चा' खोलें।"}
+              </p>
+              {role === "caregiver" && (
+                <Btn size="md" className="mt-2" href="/caregiver/prescription">
+                  <IconDoc /> {en ? "Open Prescription" : "पर्चा खोलें"}
+                </Btn>
+              )}
+            </Notice>
+          )}
+          {bill.error && bill.docType === "medicine_pack" && (
+            <Notice kind="warn">
+              <p className="font-semibold">{en ? "This looks like the medicine strip/box itself." : "यह दवा की पत्ती/डिब्बा लगता है, बिल नहीं।"}</p>
+              <Btn size="md" className="mt-2" onClick={() => setStage("capture")}>
+                <IconCamera /> {en ? "Read it from a photo instead" : "इसे 'फोटो से पढ़ें' में डालें"}
+              </Btn>
+            </Notice>
+          )}
+          {bill.error && bill.docType !== "prescription" && bill.docType !== "medicine_pack" && (
+            <Notice kind="warn">
+              {bill.error === "not_a_bill"
+                ? en ? "This doesn't look like a chemist's bill. Take a photo of the printed bill / cash memo from the medicine shop." : "यह दवा दुकान का बिल नहीं लगता। दुकान से मिले छपे बिल / कैश मेमो की फोटो लें।"
+                : t("photo_unclear")}
             </Notice>
           )}
           {bill.items?.length === 0 && !bill.error && <Notice kind="warn">{en ? "No medicines found on the bill." : "बिल पर कोई दवा नहीं मिली।"}</Notice>}

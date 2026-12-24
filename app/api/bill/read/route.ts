@@ -27,7 +27,8 @@ export const POST = handle(async (req: Request) => {
     confidenceOf: (d) => (d.items.length ? Math.min(...d.items.map((i) => i.confidence)) : null),
   });
   if (!ai.ok || !ai.data) return Response.json({ ok: false, error: ai.error, items: [] });
-  if (!ai.data.is_pharmacy_bill) return Response.json({ ok: false, error: "not_a_bill", items: [] });
+  if (ai.data.document_type !== "pharmacy_bill")
+    return Response.json({ ok: false, error: "not_a_bill", document_type: ai.data.document_type, items: [] });
   const today = istDate(familyNow(await getFamily(me.family_id)));
   return Response.json({ ok: true, latency_ms: ai.latency_ms, items: processBill(ai.data, today) });
 });

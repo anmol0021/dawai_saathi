@@ -76,5 +76,6 @@ For each MEDICINE line return:
 RULES:
 - Copy characters exactly; do not reformat dates; if any digit of a date is unclear, expiry_raw = null.
 - Do NOT include the patient/customer name, phone numbers, addresses, GSTIN, doctor name, prices or totals.
-- If this is not a pharmacy bill, return {"is_pharmacy_bill": false, "items": []}.
+- document_type: "pharmacy_bill" for a chemist bill/invoice/cash memo; "prescription" for a doctor's prescription (Rx, doctor's pad, handwritten medicine list with doses like 1-0-1/BD); "medicine_pack" for a strip, bottle or box; else "other".
+- If document_type is not "pharmacy_bill", return "items": [].
 Return JSON only.`;
