@@ -282,10 +282,12 @@ export function ParentToday({ focusDoseId }: { focusDoseId?: string }) {
         <button
           className="mx-auto mt-4 rounded-full px-4 py-2 text-base text-muted underline underline-offset-4"
           onClick={async () => {
+            const code = await api<{ family: { code: string | null } }>("/api/me").then((m) => m.family.code).catch(() => null);
+            const note = code ? (lang === "hi" ? `\n\nदोबारा जुड़ने के लिए परिवार कोड: ${code}` : `\n\nFamily code to log back in: ${code}`) : "";
             const ok = confirm(
-              lang === "hi"
+              (lang === "hi"
                 ? "क्या आप सच में इस फ़ोन से लॉग आउट करना चाहते हैं? फिर दवा की याद इस फ़ोन पर नहीं आएगी।"
-                : "Log out of this phone? Medicine reminders will stop on this phone.",
+                : "Log out of this phone? Medicine reminders will stop on this phone.") + note,
             );
             if (!ok) return;
             await logout();

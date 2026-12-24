@@ -191,6 +191,12 @@ Meta blocks new Facebook accounts from creating a business account ("Your Facebo
 **48. How does authentication work?**
 No passwords. Random 24-byte token per device in localStorage; server stores SHA-256 hash in `devices`; every API call sends `Authorization: Bearer`. Roles (parent/caregiver) are checked per route (`requireMember(req, "caregiver")`). Every query is filtered by the member's `family_id`.
 
+**48b. No passwords — how does someone log back in after logging out or on a new phone?**
+With the 6-digit family code: start screen → "पहले से परिवार है? लॉग इन करें" → code → tap your own name. Logout shows the code before confirming. Trade-off we accept: the code is the family's shared secret — anyone holding it could already join the family, so letting them pick an existing name grants nothing extra. Production would add a per-member PIN or a WhatsApp/SMS OTP for caregivers, and rate-limit code lookups.
+
+**48c. What does logout actually do?**
+Deletes this device's token hash and its push subscription on the server and unsubscribes the browser — so no reminders reach a logged-out phone (verified: the old token returns 401 afterwards).
+
 **49. Isn't localStorage token theft a risk?**
 Same risk class as any session cookie on a shared phone. Mitigations: tokens are random and can be revoked by deleting the device row; no sensitive personal data is stored; production would add expiry/rotation and an httpOnly cookie.
 

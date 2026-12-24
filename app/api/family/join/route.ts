@@ -8,9 +8,14 @@ const Body = z.object({
   role: z.enum(["parent", "caregiver"]),
   display_name: z.string().trim().max(40).optional(),
   language: z.enum(["hi", "en"]).optional(),
+  member_id: z.string().uuid().optional(), // log back in as an existing caregiver (after logout / new phone)
 });
 
-/** Join with the 6-digit family code. Parent → logs into the parent profile; caregiver → new caregiver (e.g. a sibling). */
+/**
+ * Join with the 6-digit family code (the family's shared secret, no passwords).
+ * Parent → logs into the parent profile. Caregiver → either an existing caregiver (member_id,
+ * e.g. after logging out) or a new one (display_name, e.g. a sibling).
+ */
 export const POST = handle(async (req: Request) => {
   const b = await jsonBody(req, Body);
   const { data: family } = await db().from("families").select("id, is_demo").eq("code", b.code).maybeSingle();
@@ -25,6 +30,9 @@ export const POST = handle(async (req: Request) => {
       await db().from("members").update({ language: b.language }).eq("id", member.id);
       member.language = b.language;
     }
+  } else if (b.member_id) {
+    const { data } = await db().from("members").select("*").eq("id", b.member_id).eq("family_id", family.id).eq("role", "caregiver").maybeSingle();
+    member = data;
   } else {
     if (!b.display_name) throw new HttpError(400, "name_required");
     const { data, error } = await db()

@@ -104,7 +104,9 @@ export default function SettingsPage() {
         <Btn
           variant="danger"
           onClick={async () => {
-            if (!confirm(en ? "Log out of this phone? Alerts will stop on this phone." : "इस फ़ोन से लॉग आउट करें? फिर सूचनाएँ इस फ़ोन पर नहीं आएँगी।")) return;
+            const code = me.family.code;
+            const note = code ? (en ? `\n\nNote your family code to log back in: ${code}` : `\n\nदोबारा लॉग इन के लिए परिवार कोड लिख लें: ${code}`) : "";
+            if (!confirm((en ? "Log out of this phone? Alerts will stop on this phone." : "इस फ़ोन से लॉग आउट करें? फिर सूचनाएँ इस फ़ोन पर नहीं आएँगी।") + note)) return;
             await logout();
             router.replace("/");
           }}

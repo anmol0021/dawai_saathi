@@ -104,6 +104,8 @@ One sentence (top of README):
 4. Every later request sends `Authorization: Bearer <token>`; `requireMember()` in `lib/auth.ts` hashes it and looks it up.
 5. Caregiver shares `https://<app>/join/123456` on WhatsApp (using the phone's own share sheet — free). Parent taps → "मुझे दवा की याद चाहिए" → gets their own device token.
 
+6. **Log out / log back in.** "इस फ़ोन से लॉग आउट" (parent screen bottom, caregiver Settings) deletes this device's token row and its push subscription on the server, and unsubscribes the browser — so reminders stop on that phone. The confirm dialog shows the **family code**. To come back: start screen → "पहले से परिवार है? लॉग इन करें" (or the `/join/<code>` link) → enter the code → tap your own name ("मैं Amit हूँ" / the parent) or join as a new member. Logging back in re-uses the same member, so history and settings are kept and there are no duplicates.
+
 **Why no passwords / OTP?** Elderly users forget passwords; OTP by SMS costs money (and the rules forbid collecting OTPs in the demo). A per-device random token is as strong as a long password, costs nothing, and we never store the token itself — only its hash, so a database leak can't be replayed.
 **Why a `devices` table instead of one token per member?** Many judges log in as the same demo parent. One-token-per-member would log out the previous judge each time.
 

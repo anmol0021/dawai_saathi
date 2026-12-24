@@ -4,8 +4,9 @@ import { useRouter } from "next/navigation";
 import { api, ApiError, session } from "@/lib/client/session";
 import { Btn, Card, Notice, useLang } from "@/components/ui";
 import { IconBell, IconCamera, IconSpeaker, Logo } from "@/components/icons";
+import { FamilyLogin } from "@/components/FamilyLogin";
 
-type Step = "lang" | "role" | "caregiver" | "parent";
+type Step = "lang" | "role" | "caregiver" | "parent" | "login";
 
 export default function Home() {
   const router = useRouter();
@@ -116,6 +117,10 @@ export default function Home() {
               <span className="text-base text-muted">{en ? "Scan the prescription, add strips, get alerts" : "पर्चा स्कैन करें, पत्तियाँ जोड़ें, सूचना पाएँ"}</span>
             </span>
           </button>
+          <button onClick={() => setStep("login")} className="rounded-2xl border-2 border-dashed border-line px-4 py-3 text-left text-lg active:bg-white">
+            🔑 <b>{en ? "Already have a family? Log in" : "पहले से परिवार है? लॉग इन करें"}</b>
+            <span className="block text-base text-muted">{en ? "With the 6-digit family code — e.g. after logging out or on a new phone" : "6 अंकों के परिवार कोड से — जैसे लॉग आउट के बाद या नए फ़ोन पर"}</span>
+          </button>
           <Btn variant="ghost" onClick={() => setStep("lang")}>
             ← {en ? "Language" : "भाषा"}
           </Btn>
@@ -190,6 +195,8 @@ export default function Home() {
           </Btn>
         </Card>
       )}
+
+      {step === "login" && <FamilyLogin lang={lang} onBack={() => setStep("role")} />}
 
       <p className="mt-auto text-center text-sm text-muted">
         {en ? "Judges: use the test links in the README." : "जज: README के टेस्ट लिंक इस्तेमाल करें।"} · <a className="underline" href="https://github.com/anmol0021/dawai_saathi">GitHub</a>
