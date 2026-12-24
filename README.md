@@ -82,4 +82,4 @@ npm run dev                  # http://localhost:3000
 - Expiry risk text is quoted from the US FDA; we could not find an official Indian consumer page on expired medicines to cite.
 
 ## Docs
-`spec.md` (product spec) · `plan.md` (24 h plan) · `eli5.md` (everything explained, every choice and why) · `viva.md` (Q&A prep)
+`spec.md` (product spec) · `plan.md` (24 h plan) · `pitch.md` (2-min demo script) · `eli5.md` (everything explained, every choice and why) · `viva.md` (Q&A prep)
