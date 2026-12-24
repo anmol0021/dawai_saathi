@@ -128,4 +128,5 @@ All values go into `D:\ai_for_bharat\.env.local` (never committed). Claude alrea
 - 13:00 **Web Push verified on a real phone** (demo 08:00 → phone rang). pitch.md: 2-min demo script without WhatsApp.
 - 13:40 Real prescriptions (2, family; redacted copies sent to AI; gitignored): messy/upside-down/crossed-out → all uncertain lines flagged. Fixes: `crossed_out` field, ignore printed letterhead, "रोज" = daily, stricter name matching (exact brand → fuzzy ≤0.25 + same first letter), 19 matcher tests.
 - 14:00 **Cut strips** (user's insight): chemist bill reading (/api/bill/read, not stored), same-batch expiry match, "don't know" → unknown + add-date-later in box. Tested end to end on synthetic bill/cut strip.
+- 14:20 Risk table verified by Anmol. Bug: parent 'turn on reminders' silently did nothing → shared PushCard with visible states (blocked → Hindi steps to unblock, error → retry), bounded SW wait, test-notification button (/api/push/test).
 - Note: VAPID public key env var is `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (browser needs it), not `VAPID_PUBLIC_KEY` as in spec.

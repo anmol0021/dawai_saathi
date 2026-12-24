@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api, ApiError, postOrQueue, session } from "@/lib/client/session";
 import { canListen, listenOnce, recordClip, speak } from "@/lib/client/speech";
-import { enablePush, pushPermission, resyncPush } from "@/lib/client/push";
 import { matchIntent } from "@/lib/intent";
 import { foodText, formatTime, qtyText, slotName, t as tr, type Lang } from "@/lib/i18n";
 import type { MedView, SlotView } from "@/lib/doses";
 import type { RiskMessage } from "@/lib/risk";
 import { Btn, Card, LangToggle, Notice, Spinner } from "./ui";
+import { PushCard } from "./PushCard";
 
 interface Banner {
   stock_id: string;
@@ -45,7 +45,6 @@ export function ParentToday({ focusDoseId }: { focusDoseId?: string }) {
   const [msg, setMsg] = useState<{ kind: "ok" | "warn" | "bad"; text: string } | null>(null);
   const [listening, setListening] = useState(false);
   const [needTap, setNeedTap] = useState(false);
-  const [perm, setPerm] = useState<string>("default");
   const spokenFor = useRef<string | null>(null);
 
   const load = useCallback(async () => {
@@ -69,8 +68,6 @@ export function ParentToday({ focusDoseId }: { focusDoseId?: string }) {
       return;
     }
     load();
-    setPerm(pushPermission());
-    resyncPush();
     const id = setInterval(load, 60_000); // fallback if push is denied: poll while open
     const onFlush = () => load();
     window.addEventListener("outbox-flushed", onFlush);
@@ -188,16 +185,7 @@ export function ParentToday({ focusDoseId }: { focusDoseId?: string }) {
 
       {offline && <Notice kind="warn">{lang === "hi" ? "📴 इंटरनेट नहीं है — पुरानी जानकारी दिख रही है" : "📴 Offline — showing saved data"}</Notice>}
 
-      {perm !== "granted" && perm !== "unsupported" && (
-        <Card className="flex flex-col gap-3 border-amber-400 bg-amber-50">
-          <p className="text-xl">
-            🔔 {lang === "hi" ? "दवा के समय फ़ोन पर घंटी बजे, इसके लिए नीचे बटन दबाएँ और फिर 'Allow' दबाएँ।" : "To get a ring at medicine time, tap below and then tap 'Allow'."}
-          </p>
-          <Btn size="lg" onClick={async () => setPerm(await enablePush())}>
-            {lang === "hi" ? "याद दिलाना चालू करें" : "Turn on reminders"}
-          </Btn>
-        </Card>
-      )}
+      <PushCard lang={lang} role="parent" />
 
       {data.banners
         .filter((b) => b.status === "expired")

@@ -2,7 +2,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api, ApiError, session } from "@/lib/client/session";
-import { enablePush, pushPermission, resyncPush } from "@/lib/client/push";
+import { PushCard } from "@/components/PushCard";
 import type { SlotView } from "@/lib/doses";
 import { type Lang } from "@/lib/i18n";
 import { Btn, Card, Notice, Spinner, TopBar } from "@/components/ui";
@@ -42,7 +42,6 @@ function DashboardInner() {
   const lang: Lang = typeof window === "undefined" ? "hi" : session.lang;
   const en = lang === "en";
   const [d, setD] = useState<Dashboard | null>(null);
-  const [perm, setPerm] = useState("default");
   const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -61,8 +60,6 @@ function DashboardInner() {
     if (!session.token) return router.replace("/");
     if (session.role === "parent") return router.replace("/parent");
     load();
-    setPerm(pushPermission());
-    resyncPush();
     const id = setInterval(load, 30_000);
     return () => clearInterval(id);
   }, [load, router]);
@@ -104,12 +101,7 @@ function DashboardInner() {
         </Card>
       )}
 
-      {perm !== "granted" && perm !== "unsupported" && (
-        <Card className="flex flex-col gap-2">
-          <p className="text-lg">🔔 {en ? "Get alerts when a dose is missed or a strip expires." : "दवा छूटने या पत्ती एक्सपायर होने पर सूचना पाएँ।"}</p>
-          <Btn onClick={async () => setPerm(await enablePush())}>{en ? "Turn on alerts" : "सूचना चालू करें"}</Btn>
-        </Card>
-      )}
+      <PushCard lang={lang} role="caregiver" />
 
       {d.parent && !d.parent.push_enabled && (
         <Notice kind="warn">
