@@ -15,7 +15,7 @@ export interface AiResult<T> {
 
 let ai: GoogleGenAI | null = null;
 const client = () => (ai ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! }));
-export const geminiModel = () => process.env.GEMINI_MODEL || "gemini-2.5-flash";
+export const geminiModel = () => process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 export const geminiConfigured = () => Boolean(process.env.GEMINI_API_KEY);
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -32,10 +32,21 @@ function statusOf(e: unknown): number | undefined {
   return m ? Number(m[1]) : undefined;
 }
 
+// Thinking budget per task: reading handwriting benefits from a little reasoning; yes/no intent doesn't.
+const THINKING: Record<AiKind, string> = {
+  prescription: process.env.GEMINI_THINKING_PRESCRIPTION || "LOW",
+  strip: process.env.GEMINI_THINKING_STRIP || "LOW",
+  voice_intent: "MINIMAL",
+  date_normalise: "MINIMAL",
+};
+
+export const geminiFallbackModel = () => process.env.GEMINI_FALLBACK_MODEL || "";
+
 /**
  * One structured Gemini call: temperature 0, JSON schema output, zod validation,
- * 20 s timeout, backoff on 429/5xx (1 s, 3 s), one retry on invalid output.
- * Never throws — callers always get a result and fall back to the manual path.
+ * 20 s timeout per attempt, backoff on 429/5xx (1 s, then switch to the fallback model),
+ * one retry on invalid output. Never throws — callers always get a result and can fall back
+ * to the manual path.
  */
 export async function callGemini<S extends z.ZodType>(opts: {
   kind: AiKind;
@@ -45,7 +56,8 @@ export async function callGemini<S extends z.ZodType>(opts: {
   familyId?: string | null;
   confidenceOf?: (d: z.infer<S>) => number | null;
 }): Promise<AiResult<z.infer<S>>> {
-  const model = geminiModel();
+  const models = [geminiModel(), geminiFallbackModel()].filter((m, i, a) => m && a.indexOf(m) === i);
+  let model = models[0];
   const started = Date.now();
   const finish = async (res: Omit<AiResult<z.infer<S>>, "latency_ms" | "model">, detail?: string) => {
     const out = { ...res, latency_ms: Date.now() - started, model };
@@ -68,11 +80,21 @@ export async function callGemini<S extends z.ZodType>(opts: {
   if (!geminiConfigured()) return finish({ ok: false, data: null, error: "not_configured" });
 
   const jsonSchema = z.toJSONSchema(opts.schema, { target: "draft-7" });
-  const backoff = [1000, 3000];
+  // Plan of attempts: primary, primary after 1 s, then each fallback model once.
+  const plan: { model: string; wait: number }[] = [
+    { model: models[0], wait: 0 },
+    { model: models[0], wait: 1000 },
+    ...models.slice(1).map((m) => ({ model: m, wait: 0 })),
+  ];
   let invalidRetries = 1;
+  let useThinking = true;
   let lastDetail = "";
+  let lastStatus: number | undefined;
+  let lastTimeout = false;
 
-  for (let attempt = 0; ; attempt++) {
+  for (let i = 0; i < plan.length; i++) {
+    model = plan[i].model;
+    if (plan[i].wait) await sleep(plan[i].wait);
     try {
       const resp = await client().models.generateContent({
         model,
@@ -81,6 +103,7 @@ export async function callGemini<S extends z.ZodType>(opts: {
           temperature: 0,
           responseMimeType: "application/json",
           responseJsonSchema: jsonSchema,
+          ...(useThinking ? { thinkingConfig: { thinkingLevel: THINKING[opts.kind] as never } } : {}),
           httpOptions: { timeout: 20_000 },
         },
       });
@@ -94,21 +117,27 @@ export async function callGemini<S extends z.ZodType>(opts: {
       const v = opts.schema.safeParse(parsed);
       if (v.success) return finish({ ok: true, data: v.data, error: null });
       lastDetail = text.slice(0, 200);
-      if (invalidRetries-- > 0) continue;
-      return finish({ ok: false, data: null, error: "invalid_output" }, lastDetail);
-    } catch (e) {
-      const status = statusOf(e);
-      lastDetail = String((e as Error)?.message ?? e);
-      const isTimeout = /timeout|aborted/i.test(lastDetail);
-      const retryable = status === 429 || (status !== undefined && status >= 500) || isTimeout;
-      if (retryable && attempt < backoff.length) {
-        await sleep(backoff[attempt]);
+      if (invalidRetries-- > 0) {
+        i--; // same model once more
         continue;
       }
-      const error = status === 429 ? "rate_limited" : isTimeout ? "timeout" : "api_error";
-      return finish({ ok: false, data: null, error }, lastDetail);
+      return finish({ ok: false, data: null, error: "invalid_output" }, lastDetail);
+    } catch (e) {
+      lastStatus = statusOf(e);
+      lastDetail = String((e as Error)?.message ?? e);
+      // Some models reject a thinking level: retry the same model without it
+      if (lastStatus === 400 && /thinking/i.test(lastDetail) && useThinking) {
+        useThinking = false;
+        i--;
+        continue;
+      }
+      lastTimeout = /timeout|aborted|deadline/i.test(lastDetail);
+      const retryable = lastStatus === 429 || (lastStatus !== undefined && lastStatus >= 500) || lastTimeout;
+      if (!retryable) break;
     }
   }
+  const error = lastStatus === 429 ? "rate_limited" : lastTimeout ? "timeout" : "api_error";
+  return finish({ ok: false, data: null, error }, lastDetail);
 }
 
 /** Per-family AI quota to protect the free tier (default 20 calls / hour). */
