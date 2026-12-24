@@ -65,7 +65,8 @@ export function requireCronSecret(req: Request) {
   const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer /, "").trim();
   // also accepted as ?secret=… because some cron dashboards make custom headers fiddly
   const query = new URL(req.url).searchParams.get("secret")?.trim();
-  if (!safeEqual(header || bearer || query, process.env.CRON_SECRET?.trim())) throw new HttpError(401, "bad_cron_secret");
+  const secret = process.env.CRON_SECRET?.trim();
+  if (![header, bearer, query].some((v) => safeEqual(v, secret))) throw new HttpError(401, "bad_cron_secret");
 }
 
 /** Wrap a route handler: converts HttpError to JSON, hides internals for other errors. */
