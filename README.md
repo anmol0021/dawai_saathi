@@ -6,11 +6,11 @@ Hack4Hack · Code Clash 2026 · Round 2 — *AI for Bharat*
 
 | | |
 |---|---|
-| 🌐 Live demo | **TODO: https://&lt;app&gt;.vercel.app** |
+| 🌐 Live demo | **https://dawai-saathi-navy.vercel.app** |
 | 🎬 2-min video | **TODO** |
-| 👵 Parent test link | `https://<app>/demo-login?role=parent&key=<DEMO_KEY>` |
-| 👨 Caregiver test link | `https://<app>/demo-login?role=caregiver&key=<DEMO_KEY>` |
-| 🧪 Demo controls | `https://<app>/demo?key=<DEMO_KEY>` |
+| 👵 Parent test link | https://dawai-saathi-navy.vercel.app/demo-login?role=parent&key=vvP5BHq9A8Pt |
+| 👨 Caregiver test link | https://dawai-saathi-navy.vercel.app/demo-login?role=caregiver&key=vvP5BHq9A8Pt |
+| 🧪 Demo controls | https://dawai-saathi-navy.vercel.app/demo?key=vvP5BHq9A8Pt |
 
 **Try it in 60 seconds (judges):** open the caregiver link on one phone/tab and the parent link on another → open Demo controls → tap **08:00** → the parent screen shows the reminder with the strip photo and speaks it in Hindi → tap **ले ली ✓** or say "ले ली" → the caregiver dashboard turns green. Tap **21:00** then **+31 min** without answering → the caregiver gets a missed-dose alert. Add a strip with a photo, or check one via **पत्ती जाँचें**. All demo data is synthetic.
 

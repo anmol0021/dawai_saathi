@@ -66,5 +66,9 @@ log("create family", r, (b) => ({ code: b.code }));
 if (r.body.code) {
   const jr = await j("/api/family/join", { json: { code: r.body.code, role: "parent", language: "hi" } });
   log("parent join", jr, (b) => ({ role: b.member?.role }));
+  // clean up the throwaway family (service key from .env.local)
+  const { createClient } = await import("@supabase/supabase-js");
+  const sb = createClient(process.env.SUPABASE_URL.replace(/\/(rest\/v1\/?)?$/, ""), process.env.SUPABASE_SERVICE_ROLE_KEY);
+  await sb.from("families").delete().eq("code", r.body.code);
 }
 await j("/api/demo/reset", { json: { key: KEY } });

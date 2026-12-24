@@ -121,4 +121,5 @@ All values go into `D:\ai_for_bharat\.env.local` (never committed). Claude alrea
 - 11:20 Model choice by test: gemini-2.5-* unavailable to new keys; 3.5-flash often 503 / ~24 s; **3.5-flash-lite ~1–4 s** → primary, 3.5-flash fallback. Thinking LOW for photos, MINIMAL for voice.
 - 11:25 End-to-end smoke test (scripts/smoke.mjs) green on synthetic images: prescription 4/4 lines, clear/expired strips correct, cut strip falls back, voice + spoken date, simulate → reminder → taken → missed alert.
 - 11:25 Removed Claude co-author trailers from history at user's request (dates preserved).
+- 11:45 Deployed: https://dawai-saathi-navy.vercel.app — smoke test 17/17 green on production (prescription 1.9 s, strips 1.5–2 s, Mumbai region). Cron endpoints verified.
 - Note: VAPID public key env var is `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (browser needs it), not `VAPID_PUBLIC_KEY` as in spec.
