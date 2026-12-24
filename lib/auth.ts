@@ -60,9 +60,10 @@ export function requireDemoKey(req: Request, bodyKey?: string | null) {
 }
 
 export function requireCronSecret(req: Request) {
-  const header = req.headers.get("x-cron-secret");
-  const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer /, "");
-  if (!safeEqual(header ?? bearer, process.env.CRON_SECRET)) throw new HttpError(401, "bad_cron_secret");
+  // trim: a stray space pasted into a cron dashboard shouldn't break reminders
+  const header = req.headers.get("x-cron-secret")?.trim();
+  const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer /, "").trim();
+  if (!safeEqual(header || bearer, process.env.CRON_SECRET?.trim())) throw new HttpError(401, "bad_cron_secret");
 }
 
 /** Wrap a route handler: converts HttpError to JSON, hides internals for other errors. */
