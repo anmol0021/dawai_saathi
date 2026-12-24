@@ -1,0 +1,1321 @@
+{
+ "is_sample_data": true,
+ "note": "SAMPLE catalogue of common medicines sold in India, used only to fuzzy-match names read by AI. Not a drug database; no doses or advice.",
+ "items": [
+  {
+   "generic": "Metformin",
+   "brands": [
+    "Glycomet",
+    "Glyciphage",
+    "Gluconorm",
+    "Obimet"
+   ],
+   "name_hi": "मेटफॉर्मिन",
+   "form": "tablet",
+   "strengths": [
+    "500 mg",
+    "850 mg",
+    "1000 mg"
+   ],
+   "class": "antidiabetic"
+  },
+  {
+   "generic": "Glimepiride",
+   "brands": [
+    "Amaryl",
+    "Glimy",
+    "Glimestar"
+   ],
+   "name_hi": "ग्लिमेपिराइड",
+   "form": "tablet",
+   "strengths": [
+    "1 mg",
+    "2 mg"
+   ],
+   "class": "antidiabetic"
+  },
+  {
+   "generic": "Gliclazide",
+   "brands": [
+    "Diamicron",
+    "Glizid"
+   ],
+   "name_hi": "ग्लिक्लाज़ाइड",
+   "form": "tablet",
+   "strengths": [
+    "40 mg",
+    "80 mg",
+    "60 mg MR"
+   ],
+   "class": "antidiabetic"
+  },
+  {
+   "generic": "Glipizide",
+   "brands": [
+    "Glynase"
+   ],
+   "name_hi": "ग्लिपिज़ाइड",
+   "form": "tablet",
+   "strengths": [
+    "5 mg"
+   ],
+   "class": "antidiabetic"
+  },
+  {
+   "generic": "Sitagliptin",
+   "brands": [
+    "Januvia",
+    "Istavel",
+    "Zita"
+   ],
+   "name_hi": "सिटाग्लिप्टिन",
+   "form": "tablet",
+   "strengths": [
+    "50 mg",
+    "100 mg"
+   ],
+   "class": "antidiabetic"
+  },
+  {
+   "generic": "Vildagliptin",
+   "brands": [
+    "Galvus",
+    "Jalra"
+   ],
+   "name_hi": "विल्डाग्लिप्टिन",
+   "form": "tablet",
+   "strengths": [
+    "50 mg"
+   ],
+   "class": "antidiabetic"
+  },
+  {
+   "generic": "Teneligliptin",
+   "brands": [
+    "Tenepride",
+    "Teneza",
+    "Dynaglipt"
+   ],
+   "name_hi": "टेनेलिग्लिप्टिन",
+   "form": "tablet",
+   "strengths": [
+    "20 mg"
+   ],
+   "class": "antidiabetic"
+  },
+  {
+   "generic": "Voglibose",
+   "brands": [
+    "Voglib",
+    "Volix"
+   ],
+   "name_hi": "वोग्लिबोस",
+   "form": "tablet",
+   "strengths": [
+    "0.2 mg",
+    "0.3 mg"
+   ],
+   "class": "antidiabetic"
+  },
+  {
+   "generic": "Pioglitazone",
+   "brands": [
+    "Pioz",
+    "Pioglit"
+   ],
+   "name_hi": "पायोग्लिटाज़ोन",
+   "form": "tablet",
+   "strengths": [
+    "15 mg",
+    "30 mg"
+   ],
+   "class": "antidiabetic"
+  },
+  {
+   "generic": "Dapagliflozin",
+   "brands": [
+    "Forxiga",
+    "Oxra"
+   ],
+   "name_hi": "डापाग्लिफ्लोज़िन",
+   "form": "tablet",
+   "strengths": [
+    "10 mg"
+   ],
+   "class": "antidiabetic"
+  },
+  {
+   "generic": "Empagliflozin",
+   "brands": [
+    "Jardiance"
+   ],
+   "name_hi": "एम्पाग्लिफ्लोज़िन",
+   "form": "tablet",
+   "strengths": [
+    "10 mg",
+    "25 mg"
+   ],
+   "class": "antidiabetic"
+  },
+  {
+   "generic": "Insulin glargine",
+   "brands": [
+    "Lantus",
+    "Basalog",
+    "Glaritus"
+   ],
+   "name_hi": "इंसुलिन",
+   "form": "injection",
+   "strengths": [
+    "100 IU/ml"
+   ],
+   "class": "insulin"
+  },
+  {
+   "generic": "Human insulin",
+   "brands": [
+    "Huminsulin",
+    "Actrapid",
+    "Insugen"
+   ],
+   "name_hi": "इंसुलिन",
+   "form": "injection",
+   "strengths": [
+    "40 IU/ml",
+    "100 IU/ml"
+   ],
+   "class": "insulin"
+  },
+  {
+   "generic": "Amlodipine",
+   "brands": [
+    "Amlong",
+    "Stamlo",
+    "Amlokind",
+    "Amlopres"
+   ],
+   "name_hi": "एम्लोडिपिन",
+   "form": "tablet",
+   "strengths": [
+    "2.5 mg",
+    "5 mg",
+    "10 mg"
+   ],
+   "class": "antihypertensive"
+  },
+  {
+   "generic": "Cilnidipine",
+   "brands": [
+    "Cilacar",
+    "Cinod"
+   ],
+   "name_hi": "सिल्निडिपिन",
+   "form": "tablet",
+   "strengths": [
+    "10 mg"
+   ],
+   "class": "antihypertensive"
+  },
+  {
+   "generic": "Telmisartan",
+   "brands": [
+    "Telma",
+    "Telmikind",
+    "Telsartan"
+   ],
+   "name_hi": "टेल्मिसार्टन",
+   "form": "tablet",
+   "strengths": [
+    "20 mg",
+    "40 mg",
+    "80 mg"
+   ],
+   "class": "antihypertensive"
+  },
+  {
+   "generic": "Losartan",
+   "brands": [
+    "Losar",
+    "Repace",
+    "Covance"
+   ],
+   "name_hi": "लोसार्टन",
+   "form": "tablet",
+   "strengths": [
+    "25 mg",
+    "50 mg"
+   ],
+   "class": "antihypertensive"
+  },
+  {
+   "generic": "Olmesartan",
+   "brands": [
+    "Olmezest",
+    "Olsar"
+   ],
+   "name_hi": "ओल्मेसार्टन",
+   "form": "tablet",
+   "strengths": [
+    "20 mg",
+    "40 mg"
+   ],
+   "class": "antihypertensive"
+  },
+  {
+   "generic": "Ramipril",
+   "brands": [
+    "Cardace",
+    "Ramistar"
+   ],
+   "name_hi": "रैमिप्रिल",
+   "form": "capsule",
+   "strengths": [
+    "2.5 mg",
+    "5 mg"
+   ],
+   "class": "antihypertensive"
+  },
+  {
+   "generic": "Enalapril",
+   "brands": [
+    "Envas"
+   ],
+   "name_hi": "एनालाप्रिल",
+   "form": "tablet",
+   "strengths": [
+    "5 mg",
+    "10 mg"
+   ],
+   "class": "antihypertensive"
+  },
+  {
+   "generic": "Atenolol",
+   "brands": [
+    "Aten",
+    "Tenormin"
+   ],
+   "name_hi": "एटेनोलोल",
+   "form": "tablet",
+   "strengths": [
+    "25 mg",
+    "50 mg"
+   ],
+   "class": "antihypertensive"
+  },
+  {
+   "generic": "Metoprolol",
+   "brands": [
+    "Metolar",
+    "Met XL",
+    "Seloken"
+   ],
+   "name_hi": "मेटोप्रोलोल",
+   "form": "tablet",
+   "strengths": [
+    "25 mg",
+    "50 mg"
+   ],
+   "class": "antihypertensive"
+  },
+  {
+   "generic": "Bisoprolol",
+   "brands": [
+    "Concor"
+   ],
+   "name_hi": "बिसोप्रोलोल",
+   "form": "tablet",
+   "strengths": [
+    "2.5 mg",
+    "5 mg"
+   ],
+   "class": "antihypertensive"
+  },
+  {
+   "generic": "Nebivolol",
+   "brands": [
+    "Nebicard",
+    "Nebistar"
+   ],
+   "name_hi": "नेबिवोलोल",
+   "form": "tablet",
+   "strengths": [
+    "2.5 mg",
+    "5 mg"
+   ],
+   "class": "antihypertensive"
+  },
+  {
+   "generic": "Carvedilol",
+   "brands": [
+    "Carca",
+    "Cardivas"
+   ],
+   "name_hi": "कार्वेडिलोल",
+   "form": "tablet",
+   "strengths": [
+    "3.125 mg",
+    "6.25 mg",
+    "12.5 mg"
+   ],
+   "class": "antihypertensive"
+  },
+  {
+   "generic": "Hydrochlorothiazide",
+   "brands": [
+    "Aquazide"
+   ],
+   "name_hi": "हाइड्रोक्लोरोथियाज़ाइड",
+   "form": "tablet",
+   "strengths": [
+    "12.5 mg",
+    "25 mg"
+   ],
+   "class": "diuretic"
+  },
+  {
+   "generic": "Chlorthalidone",
+   "brands": [
+    "Thalizide",
+    "CTD"
+   ],
+   "name_hi": "क्लोरथैलिडोन",
+   "form": "tablet",
+   "strengths": [
+    "6.25 mg",
+    "12.5 mg"
+   ],
+   "class": "diuretic"
+  },
+  {
+   "generic": "Furosemide",
+   "brands": [
+    "Lasix",
+    "Frusemide"
+   ],
+   "name_hi": "फ्यूरोसेमाइड",
+   "form": "tablet",
+   "strengths": [
+    "40 mg"
+   ],
+   "class": "diuretic"
+  },
+  {
+   "generic": "Torsemide",
+   "brands": [
+    "Dytor",
+    "Tide"
+   ],
+   "name_hi": "टॉर्सेमाइड",
+   "form": "tablet",
+   "strengths": [
+    "10 mg",
+    "20 mg"
+   ],
+   "class": "diuretic"
+  },
+  {
+   "generic": "Spironolactone",
+   "brands": [
+    "Aldactone"
+   ],
+   "name_hi": "स्पिरोनोलैक्टोन",
+   "form": "tablet",
+   "strengths": [
+    "25 mg",
+    "50 mg"
+   ],
+   "class": "diuretic"
+  },
+  {
+   "generic": "Atorvastatin",
+   "brands": [
+    "Atorva",
+    "Lipitor",
+    "Storvas",
+    "Atocor"
+   ],
+   "name_hi": "एटोरवास्टेटिन",
+   "form": "tablet",
+   "strengths": [
+    "10 mg",
+    "20 mg",
+    "40 mg"
+   ],
+   "class": "statin"
+  },
+  {
+   "generic": "Rosuvastatin",
+   "brands": [
+    "Rosuvas",
+    "Crestor",
+    "Rozavel"
+   ],
+   "name_hi": "रोसुवास्टेटिन",
+   "form": "tablet",
+   "strengths": [
+    "5 mg",
+    "10 mg",
+    "20 mg"
+   ],
+   "class": "statin"
+  },
+  {
+   "generic": "Aspirin",
+   "brands": [
+    "Ecosprin",
+    "Disprin"
+   ],
+   "name_hi": "एस्पिरिन",
+   "form": "tablet",
+   "strengths": [
+    "75 mg",
+    "150 mg",
+    "325 mg"
+   ],
+   "class": "antiplatelet"
+  },
+  {
+   "generic": "Clopidogrel",
+   "brands": [
+    "Clopilet",
+    "Plavix",
+    "Deplatt"
+   ],
+   "name_hi": "क्लोपिडोग्रेल",
+   "form": "tablet",
+   "strengths": [
+    "75 mg"
+   ],
+   "class": "antiplatelet"
+  },
+  {
+   "generic": "Warfarin",
+   "brands": [
+    "Warf",
+    "Uniwarfin"
+   ],
+   "name_hi": "वारफेरिन",
+   "form": "tablet",
+   "strengths": [
+    "1 mg",
+    "2 mg",
+    "5 mg"
+   ],
+   "class": "anticoagulant"
+  },
+  {
+   "generic": "Isosorbide mononitrate",
+   "brands": [
+    "Monotrate"
+   ],
+   "name_hi": "आइसोसोर्बाइड",
+   "form": "tablet",
+   "strengths": [
+    "10 mg",
+    "20 mg",
+    "30 mg"
+   ],
+   "class": "antianginal"
+  },
+  {
+   "generic": "Digoxin",
+   "brands": [
+    "Lanoxin"
+   ],
+   "name_hi": "डिगॉक्सिन",
+   "form": "tablet",
+   "strengths": [
+    "0.25 mg"
+   ],
+   "class": "cardiac"
+  },
+  {
+   "generic": "Levothyroxine",
+   "brands": [
+    "Thyronorm",
+    "Eltroxin",
+    "Thyrox"
+   ],
+   "name_hi": "थायरोक्सिन",
+   "form": "tablet",
+   "strengths": [
+    "25 mcg",
+    "50 mcg",
+    "75 mcg",
+    "100 mcg"
+   ],
+   "class": "thyroid"
+  },
+  {
+   "generic": "Paracetamol",
+   "brands": [
+    "Dolo",
+    "Crocin",
+    "Calpol",
+    "Pacimol"
+   ],
+   "name_hi": "पैरासिटामोल",
+   "form": "tablet",
+   "strengths": [
+    "500 mg",
+    "650 mg"
+   ],
+   "class": "analgesic"
+  },
+  {
+   "generic": "Ibuprofen",
+   "brands": [
+    "Brufen",
+    "Ibugesic"
+   ],
+   "name_hi": "आइबुप्रोफेन",
+   "form": "tablet",
+   "strengths": [
+    "200 mg",
+    "400 mg"
+   ],
+   "class": "analgesic"
+  },
+  {
+   "generic": "Ibuprofen + Paracetamol",
+   "brands": [
+    "Combiflam"
+   ],
+   "name_hi": "कॉम्बिफ्लेम",
+   "form": "tablet",
+   "strengths": [
+    "400 mg + 325 mg"
+   ],
+   "class": "analgesic"
+  },
+  {
+   "generic": "Diclofenac",
+   "brands": [
+    "Voveran",
+    "Dynapar"
+   ],
+   "name_hi": "डाइक्लोफेनाक",
+   "form": "tablet",
+   "strengths": [
+    "50 mg",
+    "75 mg"
+   ],
+   "class": "analgesic"
+  },
+  {
+   "generic": "Aceclofenac",
+   "brands": [
+    "Zerodol",
+    "Hifenac"
+   ],
+   "name_hi": "एसिक्लोफेनाक",
+   "form": "tablet",
+   "strengths": [
+    "100 mg"
+   ],
+   "class": "analgesic"
+  },
+  {
+   "generic": "Pantoprazole",
+   "brands": [
+    "Pan",
+    "Pantocid",
+    "Pantop"
+   ],
+   "name_hi": "पैंटोप्राज़ोल",
+   "form": "tablet",
+   "strengths": [
+    "20 mg",
+    "40 mg"
+   ],
+   "class": "antacid"
+  },
+  {
+   "generic": "Omeprazole",
+   "brands": [
+    "Omez"
+   ],
+   "name_hi": "ओमेप्राज़ोल",
+   "form": "capsule",
+   "strengths": [
+    "20 mg"
+   ],
+   "class": "antacid"
+  },
+  {
+   "generic": "Rabeprazole",
+   "brands": [
+    "Rablet",
+    "Razo",
+    "Happi"
+   ],
+   "name_hi": "रैबेप्राज़ोल",
+   "form": "tablet",
+   "strengths": [
+    "20 mg"
+   ],
+   "class": "antacid"
+  },
+  {
+   "generic": "Esomeprazole",
+   "brands": [
+    "Nexpro",
+    "Esoz"
+   ],
+   "name_hi": "एसोमेप्राज़ोल",
+   "form": "tablet",
+   "strengths": [
+    "20 mg",
+    "40 mg"
+   ],
+   "class": "antacid"
+  },
+  {
+   "generic": "Famotidine",
+   "brands": [
+    "Famocid"
+   ],
+   "name_hi": "फैमोटिडिन",
+   "form": "tablet",
+   "strengths": [
+    "20 mg",
+    "40 mg"
+   ],
+   "class": "antacid"
+  },
+  {
+   "generic": "Domperidone",
+   "brands": [
+    "Domstal"
+   ],
+   "name_hi": "डोम्पेरिडोन",
+   "form": "tablet",
+   "strengths": [
+    "10 mg"
+   ],
+   "class": "antiemetic"
+  },
+  {
+   "generic": "Ondansetron",
+   "brands": [
+    "Emeset",
+    "Vomikind"
+   ],
+   "name_hi": "ओन्डांसेट्रॉन",
+   "form": "tablet",
+   "strengths": [
+    "4 mg",
+    "8 mg"
+   ],
+   "class": "antiemetic"
+  },
+  {
+   "generic": "Cetirizine",
+   "brands": [
+    "Cetzine",
+    "Okacet"
+   ],
+   "name_hi": "सेटिरिज़िन",
+   "form": "tablet",
+   "strengths": [
+    "10 mg"
+   ],
+   "class": "antiallergic"
+  },
+  {
+   "generic": "Levocetirizine",
+   "brands": [
+    "Levocet",
+    "Xyzal"
+   ],
+   "name_hi": "लेवोसेटिरिज़िन",
+   "form": "tablet",
+   "strengths": [
+    "5 mg"
+   ],
+   "class": "antiallergic"
+  },
+  {
+   "generic": "Fexofenadine",
+   "brands": [
+    "Allegra"
+   ],
+   "name_hi": "फेक्सोफेनाडिन",
+   "form": "tablet",
+   "strengths": [
+    "120 mg",
+    "180 mg"
+   ],
+   "class": "antiallergic"
+  },
+  {
+   "generic": "Montelukast",
+   "brands": [
+    "Montair",
+    "Montek"
+   ],
+   "name_hi": "मॉन्टेलुकास्ट",
+   "form": "tablet",
+   "strengths": [
+    "10 mg"
+   ],
+   "class": "antiallergic"
+  },
+  {
+   "generic": "Amoxicillin",
+   "brands": [
+    "Mox",
+    "Novamox"
+   ],
+   "name_hi": "एमोक्सिसिलिन",
+   "form": "capsule",
+   "strengths": [
+    "250 mg",
+    "500 mg"
+   ],
+   "class": "antibiotic"
+  },
+  {
+   "generic": "Amoxicillin + Clavulanic acid",
+   "brands": [
+    "Augmentin",
+    "Moxikind-CV",
+    "Clavam"
+   ],
+   "name_hi": "एमोक्सिसिलिन क्लैवुलानेट",
+   "form": "tablet",
+   "strengths": [
+    "625 mg"
+   ],
+   "class": "antibiotic"
+  },
+  {
+   "generic": "Azithromycin",
+   "brands": [
+    "Azithral",
+    "Azee"
+   ],
+   "name_hi": "एज़िथ्रोमाइसिन",
+   "form": "tablet",
+   "strengths": [
+    "250 mg",
+    "500 mg"
+   ],
+   "class": "antibiotic"
+  },
+  {
+   "generic": "Ciprofloxacin",
+   "brands": [
+    "Ciplox",
+    "Cifran"
+   ],
+   "name_hi": "सिप्रोफ्लोक्सासिन",
+   "form": "tablet",
+   "strengths": [
+    "250 mg",
+    "500 mg"
+   ],
+   "class": "antibiotic"
+  },
+  {
+   "generic": "Ofloxacin",
+   "brands": [
+    "Zenflox",
+    "Oflox"
+   ],
+   "name_hi": "ओफ्लोक्सासिन",
+   "form": "tablet",
+   "strengths": [
+    "200 mg",
+    "400 mg"
+   ],
+   "class": "antibiotic"
+  },
+  {
+   "generic": "Levofloxacin",
+   "brands": [
+    "Levoflox",
+    "Glevo"
+   ],
+   "name_hi": "लेवोफ्लोक्सासिन",
+   "form": "tablet",
+   "strengths": [
+    "500 mg",
+    "750 mg"
+   ],
+   "class": "antibiotic"
+  },
+  {
+   "generic": "Cefixime",
+   "brands": [
+    "Taxim-O",
+    "Zifi"
+   ],
+   "name_hi": "सेफिक्सिम",
+   "form": "tablet",
+   "strengths": [
+    "200 mg"
+   ],
+   "class": "antibiotic"
+  },
+  {
+   "generic": "Cefuroxime",
+   "brands": [
+    "Ceftum"
+   ],
+   "name_hi": "सेफ्यूरोक्सिम",
+   "form": "tablet",
+   "strengths": [
+    "250 mg",
+    "500 mg"
+   ],
+   "class": "antibiotic"
+  },
+  {
+   "generic": "Doxycycline",
+   "brands": [
+    "Doxy-1",
+    "Doxt"
+   ],
+   "name_hi": "डॉक्सीसाइक्लिन",
+   "form": "capsule",
+   "strengths": [
+    "100 mg"
+   ],
+   "class": "antibiotic"
+  },
+  {
+   "generic": "Metronidazole",
+   "brands": [
+    "Flagyl",
+    "Metrogyl"
+   ],
+   "name_hi": "मेट्रोनिडाज़ोल",
+   "form": "tablet",
+   "strengths": [
+    "200 mg",
+    "400 mg"
+   ],
+   "class": "antibiotic"
+  },
+  {
+   "generic": "Nitrofurantoin",
+   "brands": [
+    "Martifur",
+    "Niftran"
+   ],
+   "name_hi": "नाइट्रोफ्यूरेंटोइन",
+   "form": "capsule",
+   "strengths": [
+    "100 mg"
+   ],
+   "class": "antibiotic"
+  },
+  {
+   "generic": "Albendazole",
+   "brands": [
+    "Zentel"
+   ],
+   "name_hi": "एल्बेंडाज़ोल",
+   "form": "tablet",
+   "strengths": [
+    "400 mg"
+   ],
+   "class": "anthelmintic"
+  },
+  {
+   "generic": "Cholecalciferol (Vitamin D3)",
+   "brands": [
+    "Uprise-D3",
+    "Calcirol",
+    "D-Rise"
+   ],
+   "name_hi": "विटामिन डी3",
+   "form": "capsule",
+   "strengths": [
+    "60000 IU"
+   ],
+   "class": "vitamin"
+  },
+  {
+   "generic": "Calcium + Vitamin D3",
+   "brands": [
+    "Shelcal",
+    "Calcimax",
+    "CCM"
+   ],
+   "name_hi": "कैल्शियम",
+   "form": "tablet",
+   "strengths": [
+    "500 mg"
+   ],
+   "class": "vitamin"
+  },
+  {
+   "generic": "Methylcobalamin",
+   "brands": [
+    "Nurokind",
+    "Methycobal"
+   ],
+   "name_hi": "मिथाइलकोबालामिन",
+   "form": "tablet",
+   "strengths": [
+    "500 mcg",
+    "1500 mcg"
+   ],
+   "class": "vitamin"
+  },
+  {
+   "generic": "Folic acid",
+   "brands": [
+    "Folvite"
+   ],
+   "name_hi": "फोलिक एसिड",
+   "form": "tablet",
+   "strengths": [
+    "5 mg"
+   ],
+   "class": "vitamin"
+  },
+  {
+   "generic": "Ferrous ascorbate",
+   "brands": [
+    "Orofer",
+    "Livogen"
+   ],
+   "name_hi": "आयरन",
+   "form": "tablet",
+   "strengths": [
+    "100 mg"
+   ],
+   "class": "vitamin"
+  },
+  {
+   "generic": "Vitamin B complex",
+   "brands": [
+    "Becosules",
+    "Neurobion Forte"
+   ],
+   "name_hi": "विटामिन बी",
+   "form": "capsule",
+   "strengths": [],
+   "class": "vitamin"
+  },
+  {
+   "generic": "Alprazolam",
+   "brands": [
+    "Alprax",
+    "Restyl"
+   ],
+   "name_hi": "अल्प्राज़ोलम",
+   "form": "tablet",
+   "strengths": [
+    "0.25 mg",
+    "0.5 mg"
+   ],
+   "class": "psychiatric"
+  },
+  {
+   "generic": "Clonazepam",
+   "brands": [
+    "Clonotril",
+    "Rivotril"
+   ],
+   "name_hi": "क्लोनाज़ेपम",
+   "form": "tablet",
+   "strengths": [
+    "0.25 mg",
+    "0.5 mg"
+   ],
+   "class": "psychiatric"
+  },
+  {
+   "generic": "Amitriptyline",
+   "brands": [
+    "Tryptomer"
+   ],
+   "name_hi": "एमिट्रिप्टिलिन",
+   "form": "tablet",
+   "strengths": [
+    "10 mg",
+    "25 mg"
+   ],
+   "class": "psychiatric"
+  },
+  {
+   "generic": "Sertraline",
+   "brands": [
+    "Serta",
+    "Daxid"
+   ],
+   "name_hi": "सर्ट्रालिन",
+   "form": "tablet",
+   "strengths": [
+    "25 mg",
+    "50 mg"
+   ],
+   "class": "psychiatric"
+  },
+  {
+   "generic": "Escitalopram",
+   "brands": [
+    "Nexito",
+    "Cipralex"
+   ],
+   "name_hi": "एस्सिटालोप्राम",
+   "form": "tablet",
+   "strengths": [
+    "5 mg",
+    "10 mg"
+   ],
+   "class": "psychiatric"
+  },
+  {
+   "generic": "Gabapentin",
+   "brands": [
+    "Gabapin"
+   ],
+   "name_hi": "गैबापेंटिन",
+   "form": "tablet",
+   "strengths": [
+    "100 mg",
+    "300 mg"
+   ],
+   "class": "neuro"
+  },
+  {
+   "generic": "Pregabalin",
+   "brands": [
+    "Pregeb",
+    "Lyrica"
+   ],
+   "name_hi": "प्रीगैबलिन",
+   "form": "capsule",
+   "strengths": [
+    "75 mg",
+    "150 mg"
+   ],
+   "class": "neuro"
+  },
+  {
+   "generic": "Donepezil",
+   "brands": [
+    "Donep",
+    "Aricep"
+   ],
+   "name_hi": "डोनेपेज़िल",
+   "form": "tablet",
+   "strengths": [
+    "5 mg",
+    "10 mg"
+   ],
+   "class": "neuro"
+  },
+  {
+   "generic": "Levodopa + Carbidopa",
+   "brands": [
+    "Syndopa",
+    "Tidomet"
+   ],
+   "name_hi": "लिवोडोपा",
+   "form": "tablet",
+   "strengths": [
+    "100 mg + 10 mg",
+    "250 mg + 25 mg"
+   ],
+   "class": "neuro"
+  },
+  {
+   "generic": "Tamsulosin",
+   "brands": [
+    "Urimax",
+    "Veltam"
+   ],
+   "name_hi": "टैम्सुलोसिन",
+   "form": "capsule",
+   "strengths": [
+    "0.4 mg"
+   ],
+   "class": "urology"
+  },
+  {
+   "generic": "Finasteride",
+   "brands": [
+    "Finast",
+    "Finpecia"
+   ],
+   "name_hi": "फिनास्टेराइड",
+   "form": "tablet",
+   "strengths": [
+    "5 mg"
+   ],
+   "class": "urology"
+  },
+  {
+   "generic": "Prednisolone",
+   "brands": [
+    "Wysolone",
+    "Omnacortil"
+   ],
+   "name_hi": "प्रेडनिसोलोन",
+   "form": "tablet",
+   "strengths": [
+    "5 mg",
+    "10 mg",
+    "20 mg"
+   ],
+   "class": "steroid"
+  },
+  {
+   "generic": "Methylprednisolone",
+   "brands": [
+    "Medrol"
+   ],
+   "name_hi": "मिथाइलप्रेडनिसोलोन",
+   "form": "tablet",
+   "strengths": [
+    "4 mg",
+    "8 mg",
+    "16 mg"
+   ],
+   "class": "steroid"
+  },
+  {
+   "generic": "Deflazacort",
+   "brands": [
+    "Defcort"
+   ],
+   "name_hi": "डेफ्लाज़ाकोर्ट",
+   "form": "tablet",
+   "strengths": [
+    "6 mg",
+    "12 mg"
+   ],
+   "class": "steroid"
+  },
+  {
+   "generic": "Salbutamol inhaler",
+   "brands": [
+    "Asthalin"
+   ],
+   "name_hi": "सालबुटामोल",
+   "form": "inhaler",
+   "strengths": [
+    "100 mcg"
+   ],
+   "class": "respiratory"
+  },
+  {
+   "generic": "Budesonide + Formoterol inhaler",
+   "brands": [
+    "Foracort"
+   ],
+   "name_hi": "फोराकोर्ट",
+   "form": "inhaler",
+   "strengths": [
+    "200 mcg + 6 mcg"
+   ],
+   "class": "respiratory"
+  },
+  {
+   "generic": "Allopurinol",
+   "brands": [
+    "Zyloric"
+   ],
+   "name_hi": "एलोप्यूरिनॉल",
+   "form": "tablet",
+   "strengths": [
+    "100 mg",
+    "300 mg"
+   ],
+   "class": "gout"
+  },
+  {
+   "generic": "Febuxostat",
+   "brands": [
+    "Febustat",
+    "Zurig"
+   ],
+   "name_hi": "फेबुक्सोस्टैट",
+   "form": "tablet",
+   "strengths": [
+    "40 mg",
+    "80 mg"
+   ],
+   "class": "gout"
+  },
+  {
+   "generic": "Hydroxychloroquine",
+   "brands": [
+    "HCQS"
+   ],
+   "name_hi": "हाइड्रोक्सीक्लोरोक्वीन",
+   "form": "tablet",
+   "strengths": [
+    "200 mg",
+    "400 mg"
+   ],
+   "class": "rheumatology"
+  },
+  {
+   "generic": "Lactulose",
+   "brands": [
+    "Duphalac"
+   ],
+   "name_hi": "लैक्टुलोज़",
+   "form": "syrup",
+   "strengths": [
+    "10 g/15 ml"
+   ],
+   "class": "laxative"
+  },
+  {
+   "generic": "Oral rehydration salts",
+   "brands": [
+    "Electral"
+   ],
+   "name_hi": "ओआरएस",
+   "form": "other",
+   "strengths": [],
+   "class": "electrolyte"
+  },
+  {
+   "generic": "Carboxymethylcellulose eye drops",
+   "brands": [
+    "Refresh Tears"
+   ],
+   "name_hi": "आई ड्रॉप",
+   "form": "drops",
+   "strengths": [
+    "0.5%"
+   ],
+   "class": "eye"
+  },
+  {
+   "generic": "Moxifloxacin eye drops",
+   "brands": [
+    "Vigamox",
+    "Moxicip"
+   ],
+   "name_hi": "मोक्सीफ्लोक्सासिन आई ड्रॉप",
+   "form": "drops",
+   "strengths": [
+    "0.5%"
+   ],
+   "class": "antibiotic"
+  },
+  {
+   "generic": "Timolol eye drops",
+   "brands": [
+    "Iotim",
+    "Glucomol"
+   ],
+   "name_hi": "टिमोलोल आई ड्रॉप",
+   "form": "drops",
+   "strengths": [
+    "0.5%"
+   ],
+   "class": "eye"
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+  "version": "1.0",
+  "_note": "English text is quoted verbatim from the US FDA consumer page (public domain). Hindi is a translation of that text and MUST be checked by a human; set verified_by after checking. Only categories with a source_url are shown to users. No Indian official consumer page on expired medicines could be found/read on 24 Dec 2026 (CDSCO consumer section has none; nhp.gov.in unreachable).",
+  "default_unknown": {
+    "hi": "हमें पक्का नहीं पता। कृपया फार्मासिस्ट या डॉक्टर से पूछें।",
+    "en": "We are not sure. Please ask a pharmacist or doctor."
+  },
+  "always_append": {
+    "hi": "दवा बदलने से पहले डॉक्टर/फार्मासिस्ट से पूछें।",
+    "en": "Ask your doctor or pharmacist before changing any medicine."
+  },
+  "categories": [
+    {
+      "id": "antibiotic",
+      "match_generic_classes": ["antibiotic"],
+      "match_forms": [],
+      "expired": {
+        "en": "Expired medical products can be less effective or risky. Sub-potent antibiotics can fail to treat infections, leading to more serious illnesses and antibiotic resistance. If your medicine has expired, do not use it.",
+        "hi": "एक्सपायर दवाएँ कम असरदार या जोखिम भरी हो सकती हैं। कमज़ोर एंटीबायोटिक संक्रमण का इलाज नहीं कर पातीं, जिससे बीमारी और गंभीर हो सकती है और एंटीबायोटिक प्रतिरोध हो सकता है। अगर दवा एक्सपायर हो गई है, तो उसे न लें।"
+      },
+      "source_title": "US FDA — Don't Be Tempted to Use Expired Medicines",
+      "source_url": "https://www.fda.gov/drugs/special-features/dont-be-tempted-use-expired-medicines",
+      "verified_by": ""
+    },
+    {
+      "id": "general",
+      "match_generic_classes": [],
+      "match_forms": ["tablet", "capsule", "syrup", "drops", "inhaler", "injection", "cream", "other"],
+      "expired": {
+        "en": "Expired medical products can be less effective or risky due to a change in chemical composition or a decrease in strength. If your medicine has expired, do not use it.",
+        "hi": "एक्सपायर दवाएँ रासायनिक बदलाव या ताकत कम होने की वजह से कम असरदार या जोखिम भरी हो सकती हैं। अगर दवा एक्सपायर हो गई है, तो उसे न लें।"
+      },
+      "source_title": "US FDA — Don't Be Tempted to Use Expired Medicines",
+      "source_url": "https://www.fda.gov/drugs/special-features/dont-be-tempted-use-expired-medicines",
+      "verified_by": ""
+    }
+  ],
+  "soon": {
+    "en": "This strip expires in {days} days. Buy a new strip in advance.",
+    "hi": "यह पत्ती {days} दिन में एक्सपायर होगी। नई पत्ती पहले से ले आइए।",
+    "_source": "Expiry date printed on the strip (product reminder, not medical advice)"
+  },
+  "last_day": {
+    "en": "Today is the last day this strip can be used.",
+    "hi": "आज इस पत्ती का आखिरी दिन है।"
+  }
+}
