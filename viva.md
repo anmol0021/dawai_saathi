@@ -1,0 +1,287 @@
+# Dawai Saathi — Viva / Q&A preparation
+
+> Short, honest answers. If a judge asks something not here, use the same pattern: **what we do → why → what we deliberately don't do**.
+> Details and diagrams: `eli5.md`. File paths are given so you can open the code live.
+
+---
+
+## A. Problem & user
+
+**1. Who exactly is your user?**
+Two people. The **parent**: 60–80, small town, Hindi-speaking, may not read well, cheap Android, patchy data — they only listen and tap. The **caregiver**: son/daughter in another city, comfortable with a smartphone — does the one-time setup and gets alerts.
+
+**2. What is the problem in one sentence?**
+"An elderly parent living alone in a small town struggles to take the right medicine at the right time and cannot read the tiny, faded expiry dates on medicine strips, which risks their health and leaves their children worrying from far away."
+
+**3. Why does it matter?**
+Older people often take several medicines a day. Missed or doubled doses and expired strips are common and silent. The child far away has no visibility. Expiry dates are tiny, embossed on foil and in formats like `03/27`, hard even for young eyes.
+
+**4. Did you talk to real users?**
+Be honest: say what you actually did (e.g. "based on our own grandparents / family"). Don't claim surveys you didn't do.
+
+**5. Why not just use ChatGPT?**
+(1) It doesn't remember a medicine box and schedule over weeks. (2) It never speaks first — reminders must arrive on their own. (3) It doesn't involve a second person (missed-dose alert to the child). (4) We're grounded: doses only from the prescription, risk text only from a sourced table, uncertain readings confirmed by a human. (5) The parent would never open ChatGPT — no typing, Hindi voice, strip photos.
+
+**6. Why not a pill-reminder app from the Play Store?**
+They're English, text-heavy, need typing, don't read expiry dates, don't read prescriptions, and rarely alert a family member. Ours is Hindi-first, voice-first, photo-first and works on WhatsApp.
+
+**7. Why both a PWA and WhatsApp?**
+WhatsApp is where elderly users already are (voice notes, photos). The PWA gives the richer screens (big strip photos, offline, push) and is what judges can open. Each works if the other fails.
+
+---
+
+## B. Product & demo
+
+**8. Walk me through the core flow.**
+Caregiver: scan prescription → confirm → add strips (photo or manual) → done. Parent: phone rings at 8:00 → sees strip photo + hears Hindi → taps "ले ली" or says it → caregiver dashboard turns green. If no response in 30 min → caregiver gets a WhatsApp/push alert.
+
+**9. How can judges test it without waiting for 8 AM?**
+Demo controls (`/demo`): "Simulate 08:00", "+31 min", fast mode, reset. They run the **same scheduler code** (`runTick` in `lib/tick.ts`) on a per-family virtual clock (`families.virtual_now`). Real families use real time via the per-minute cron.
+
+**10. What happens if the parent says "haan le li bhai"?**
+`matchIntent()` in `lib/intent.ts` matches "le li" → taken. No AI call needed. If no keyword matches, Gemini classifies; only `taken` with confidence ≥ 0.7 counts; otherwise "समझ नहीं आया, हरा बटन दबाएँ". We never assume taken.
+
+**11. Why does one "ले ली" mark all medicines in that slot?**
+That's how people take pills — together at 8 AM. One tap is easier for elderly users. (If needed, per-medicine marking is a small change.)
+
+**12. What if the parent takes the dose late, after it's marked missed?**
+Tapping "ले ली" still works; `respondToSlot` accepts `taken` for a `missed` dose and records the real response time.
+
+**13. What does the parent see if the strip is expired?**
+A red banner on Today and on the dose card: "यह पत्ती एक्सपायर हो चुकी है — इसे न लें। नई पत्ती से लें।", plus the FDA-sourced risk text, the source link, and "डॉक्टर/फार्मासिस्ट से पूछें". The caregiver gets an alert.
+
+**14. Can the parent check a strip at the chemist?**
+Yes, "पत्ती जाँचें" on the PWA, or send the photo to the WhatsApp bot. The answer is spoken: "यह दवा मार्च 2027 तक ठीक है।"
+
+---
+
+## C. AI — how it's used
+
+**15. Where exactly is AI used?**
+Four places, all "reading/understanding": (1) prescription photo → medicine lines (Gemini vision), (2) strip/box photo → printed name, batch, expiry text (vision), (3) voice reply → intent (fallback only), (4) spoken date → month/year (fallback only). Every decision afterwards is deterministic code.
+
+**16. Which model and why?**
+Google Gemini Flash on the free tier (key from AI Studio, no billing). It reads images and Indian scripts well, accepts audio (WhatsApp voice notes are OGG/Opus), and supports structured JSON output. Paid APIs (GPT-4o, Claude) break our free-only constraint; open models need a GPU server we don't have. The model id is an env var (`GEMINI_MODEL`) so we can swap it.
+
+**17. How do you stop the AI from hallucinating?**
+(1) The prompt says copy exactly, return null if unsure, never compute or guess. (2) `temperature: 0`. (3) JSON schema output + zod validation; off-shape → retry once → manual fallback. (4) Confidence thresholds (0.75 prescription line, 0.8 expiry, 0.7 voice). (5) A human confirms every prescription and every strip. (6) The AI's free text is **never** shown to the parent; only structured fields through our templates. (7) Medical wording comes from a sourced table, not the AI.
+
+**18. Isn't the AI's "confidence" itself unreliable?**
+Yes, self-reported confidence isn't perfectly calibrated — so it's only one of several gates. Our parser also checks plausibility (month 1–12, year within −5/+10 years, expiry after MFG, ambiguous formats), and a human always confirms. The eval set tells us how often low-confidence readings were actually wrong.
+
+**19. Show me the prompt.**
+`lib/prompts.ts`. Key lines: "Copy characters exactly. Do not convert or reformat dates. Do not guess missing digits; if any digit is unclear return expiry_raw = null. Do not compute whether it is expired."
+
+**20. Why ask the AI for the raw text instead of the date?**
+So our tested parser makes the interpretation (end-of-month rule, MM/YY vs YY/MM, sanity checks) the same way every time, and we can show the user exactly what was read ("हमने पढ़ा: EXP 03/2027") — that's the source of the answer.
+
+**21. What is the bounding box for?**
+Gemini returns `[ymin, xmin, ymax, xmax]` (0–1000) for each prescription line and for the expiry text. We crop that region on screen (`CropImage` in `components/ui.tsx`) so the human sees the evidence next to the reading.
+
+**22. How do you handle handwriting in Hindi or mixed script?**
+The prompt explicitly says the prescription may be Hindi, English or mixed, rotated or blurry, and `dosePattern.ts` understands Hindi phrases ("दिन में दो बार", "सोते समय", "खाने के बाद") and Devanagari digits (`१-०-१`).
+
+**23. What about latency?**
+Every AI call is logged to `ai_logs` with `latency_ms`. Photos are compressed to ~200 KB on the phone first. The UI shows "पढ़ रहे हैं…" and after 8 s offers "खुद डालें" (enter yourself). Timeout is 20 s. (Quote the measured average from the eval in the README.)
+
+**24. What about cost if this scaled?**
+Today it's ₹0 (free tiers). At scale, the expensive part is vision calls, which only happen when adding a prescription or strip — a few per month per family, not per dose. Reminders and parsing are plain code. Voice intent uses on-device keyword matching first, so most replies cost nothing. Check current Gemini pricing before quoting a number.
+
+**25. What if Gemini is down or rate-limited?**
+`callGemini` backs off (1 s, 3 s) and then returns an error instead of throwing. Every AI path has a manual path: confirm/type medicines, pick/type/speak dates, buttons for replies. Reminders don't use AI at all.
+
+**26. Why not run OCR (Tesseract) instead of an LLM?**
+Expiry text is embossed on shiny foil, curved, low contrast, and prescriptions are handwritten. Classic OCR does poorly there and doesn't know which text is the expiry vs batch vs MRP. A vision LLM reads and labels fields in one step. We still keep the *interpretation* in our own code.
+
+**27. How did you evaluate accuracy?**
+`scripts/eval.ts` runs our synthetic prescriptions and strip photos against hand-labelled `expected.json` and prints field accuracy and average latency. (Quote the numbers from the README. Be clear it's a small, synthetic set.)
+
+---
+
+## D. Honest AI & safety
+
+**28. How do you show where an answer comes from?**
+Prescription lines show the cropped line from the photo. Strip dates show the cropped expiry text and "हमने पढ़ा: …". Doses carry "डॉक्टर के पर्चे से" or "परिवार ने डाला". The box shows each strip's source (AI from photo / picked / typed / spoken). Risk messages show the source title and link (US FDA).
+
+**29. When does the app say "I'm not sure"?**
+Low confidence, ambiguous date, unreadable photo, unknown expiry ("तारीख नहीं पता" — never treated as OK), unclear voice ("समझ नहीं आया"), no sourced risk entry ("हमें पक्का नहीं पता। कृपया फार्मासिस्ट या डॉक्टर से पूछें।").
+
+**30. Why don't you check drug interactions or suggest doses?**
+Deliberate safety decision. We can't guarantee accuracy, and a wrong answer in Hindi harms people who can't verify it. We only remind what the doctor wrote and what the family confirmed.
+
+**31. Where does the expiry risk text come from?**
+`data/riskTable.json`, quoted from the US FDA consumer page "Don't Be Tempted to Use Expired Medicines" (public domain): "Expired medical products can be less effective or risky due to a change in chemical composition or a decrease in strength… If your medicine has expired, do not use it." Hindi is our translation, verified by a team member (`verified_by`). Entries without a source URL are never shown.
+
+**32. Why a US source for India?**
+We looked for an official Indian consumer page on expired medicines (CDSCO consumer section, NHP) and couldn't find one we could read and cite. The chemistry of expiry is the same. We say this in the README rather than invent a source. If a CDSCO page is found, it's one JSON entry to add.
+
+**33. Is "end of month" correct for MM/YYYY expiry?**
+It's the common interpretation for month-only expiry dates, and we show it explicitly ("मार्च 2027 के अंत तक") so the user can see our assumption, instead of silently picking a day.
+
+**34. What about medicines that must be refrigerated, like insulin?**
+We don't have a sourced, verified category for them yet, so they fall back to the general FDA text plus "ask your pharmacist". We'd rather say less than say something unverified.
+
+**35. What data do you store? Any Aadhaar/OTP/bank?**
+No. First names, medicine names, strip photos, dose times, and optionally a WhatsApp number (demo: only our own team phones). All test prescriptions are synthetic. Free-tier Gemini data may be used by Google to improve products, which is another reason we only use synthetic data.
+
+---
+
+## E. Architecture & engineering
+
+**36. Draw the architecture.**
+PWA (Next.js) + WhatsApp → Next.js API routes on Vercel → Gemini for reading; deterministic modules for deciding; Supabase Postgres + private storage; cron-job.org every minute → `/api/cron/tick`; Vercel daily cron → `/api/cron/daily`; Web Push to phones. (Diagram in `eli5.md` §3.)
+
+**37. Why Next.js?**
+One TypeScript codebase for frontend and backend, server-only code keeps API keys off the phone, free hosting on Vercel with git-push deploys.
+
+**38. Why Supabase over Firebase?**
+Real Postgres constraints. `unique(medicine_id, scheduled_at)` makes schedule generation idempotent; `unique(wa_message_id)` de-duplicates WhatsApp retries; `unique(family_id, dedupe_key)` ensures each alert fires once. Plus free file storage for photos.
+
+**39. How does the scheduler work?**
+`ensureSchedule()` turns confirmed medicines × slot times × 3 days into `dose_events` (upsert, ignore duplicates). Every minute `runTick()` (a) claims due, un-notified doses and sends reminders, (b) claims overdue pending doses as missed and alerts caregivers. The daily cron extends the 3-day window.
+
+**40. What does "claims" mean? Why is it idempotent?**
+We update with a condition — `set notified_at=now where id in (…) and notified_at is null` — and only act on rows the database says we actually changed. If two cron calls overlap, the second gets zero rows back and sends nothing.
+
+**41. Why cron-job.org and not Vercel cron?**
+Vercel Hobby cron runs at most once per day — fine for the daily expiry scan, useless for per-minute reminders. cron-job.org is free and calls every minute with our secret header. GitHub Actions cron is at least 5-minute and often delayed.
+
+**42. What if the cron is down?**
+Reminders for doses up to 3 h old are still sent when it recovers; misses older than 6 h are recorded silently (no alert flood). The parent app also polls `/api/today` every minute while open and shows what's due. Demo controls don't depend on cron.
+
+**43. Why pre-generate dose events instead of computing on the fly?**
+We need memory: was this dose notified? answered? missed? alerted? A row per dose stores that state and makes the dashboard and adherence % trivial.
+
+**44. How do you handle time zones?**
+Everything is IST (UTC+5:30, no DST). Calendar dates are `YYYY-MM-DD` strings; `istToInstant()` converts "2026-12-24 + 08:00 IST" to the exact UTC instant. Unit tests cover 08:00 IST = 02:30 UTC and late-night UTC = next day IST.
+
+**45. How is the WhatsApp webhook secured?**
+We verify `X-Hub-Signature-256` (HMAC-SHA256 of the raw body with the app secret) with a timing-safe compare, reject otherwise, answer 200 immediately and process in `after()`. Meta retries are de-duplicated by message id. Unknown numbers get only join instructions.
+
+**46. What's the 24-hour window?**
+WhatsApp only allows free-form business messages within 24 h of the user's last message. Inside it we send strip photo + interactive buttons; outside it we send a pre-approved utility template with quick-reply buttons whose payload carries the dose id. Each reply re-opens the window.
+
+**47. Why only 5 WhatsApp numbers?**
+Meta's free test number can message up to 5 verified recipients. Going to production needs a business number, verification and per-message charges for templates. So judges test the full product via the PWA link, and we show WhatsApp live on our phones and in the video.
+
+**48. How does authentication work?**
+No passwords. Random 24-byte token per device in localStorage; server stores SHA-256 hash in `devices`; every API call sends `Authorization: Bearer`. Roles (parent/caregiver) are checked per route (`requireMember(req, "caregiver")`). Every query is filtered by the member's `family_id`.
+
+**49. Isn't localStorage token theft a risk?**
+Same risk class as any session cookie on a shared phone. Mitigations: tokens are random and can be revoked by deleting the device row; no sensitive personal data is stored; production would add expiry/rotation and an httpOnly cookie.
+
+**50. How do you protect the free AI quota?**
+Per-family rate limit: max 30 AI calls per hour (counted from `ai_logs`). Demo endpoints need `DEMO_KEY`. Cron needs `CRON_SECRET`.
+
+**51. How are photos stored?**
+Private Supabase bucket; paths are scoped to `family_id/…`; the server checks that paths belong to the caller's family; the app gets 1-hour signed URLs. Images are compressed to ≤ 300 KB and thumbnails ~30 KB on the phone before upload.
+
+**52. Why is the parent-facing text never AI-generated?**
+Templates in `lib/i18n.ts` with placeholders (`{name}`, `{slot}`, `{time}`) — predictable, reviewed, translatable, and impossible to inject advice into.
+
+---
+
+## F. Built for Bharat: language, voice, low-end phones, offline
+
+**53. Which languages?**
+Hindi and English fully (UI, reminders, voice, WhatsApp). Hinglish input is accepted everywhere. We did not ship Tamil/Bengali/Marathi without a native speaker to check them — bad translations would break our own honest-AI promise.
+
+**54. How does voice work on a cheap phone?**
+Speech recognition: the browser's Web Speech API with `hi-IN` (on Android Chrome it uses Google's on-device/OS recogniser — free). Speech output: `speechSynthesis` with the phone's Hindi voice. If no Hindi voice → large text + vibration. If recognition is unavailable → record 4 s and let Gemini understand it.
+
+**55. How does it work offline?**
+Service worker (`public/sw.js`) caches the app shell and the last `/api/today` response, so the Today screen opens offline. Dose responses and manual strip entries go into an IndexedDB outbox and are sent when back online (Background Sync on Android, or the `online` event). Manual expiry entry (picker/typed) is pure client-side code.
+
+**56. How light is it?**
+System fonts (no web-font download; Devanagari renders natively), Tailwind CSS, no chart or UI libraries on parent screens, photos compressed on device, lazy-loaded thumbnails. Target: usable on Chrome DevTools Slow 3G with 4× CPU throttle.
+
+**57. Elderly-friendly UI decisions?**
+Base font 18 px, primary buttons 28–36 px text, touch targets ≥ 56 px, one primary action per screen, icons + words (never icon only), high contrast, no swipe-only gestures, Hindi first, the actual strip photo instead of a medicine name to read.
+
+**58. Does it work on iPhone?**
+The PWA works; Web Push on iOS only works if the PWA is installed to the home screen (Apple's rule). WhatsApp reminders work regardless.
+
+---
+
+## G. Data & testing
+
+**59. How did you test?**
+140+ unit tests (Vitest) for the deterministic brain: dose patterns (`1-0-1`, BD, TDS, HS, SOS, Hindi, Devanagari digits), expiry formats (MM/YY, MON YYYY, DD/MM/YYYY, glued digits, Hindi months, leap years, sanity limits), schedules, IST conversion, voice keywords. Plus the AI eval script on synthetic photos and manual end-to-end tests on real phones.
+
+**60. What test data did you use?**
+Synthetic prescriptions hand-written by us with fake names (one Hindi, one messy, one rotated), and photos of household medicine strips (no personal info). The medicine catalogue is a sample list of common Indian medicines, flagged `is_sample_data`.
+
+**61. Where's the seed / demo data?**
+`lib/seed.ts`: family code 246810, parent रामेश्वर, caregiver Amit; Metformin 1-0-1 after food, Amlodipine 1-0-0, Atorvastatin HS, Paracetamol SOS; one strip OK (+8 months), one expiring in 12 days, one expired last month.
+
+---
+
+## H. Hackathon rules
+
+**62. Was all code written in the 24 hours?**
+Yes. The spec (planning document) was written before; all code commits start after 10:00 AM on 24 Dec — see the commit history.
+
+**63. Did you use AI coding tools?**
+Yes, allowed by the rules (Claude Code). We understand and can explain every file — ask us about any function.
+
+**64. What is real and what is mocked?**
+Real: AI reading, schedule, push, voice, missed alerts, offline queue, WhatsApp bot (test number). Synthetic: prescriptions, catalogue, demo family. Not built on purpose: dose advice, interactions, diagnosis.
+
+---
+
+## I. Scale, business, future
+
+**65. How would this scale to a million families?**
+The per-minute tick becomes a queue (e.g. Postgres `SKIP LOCKED` or a job queue) partitioned by family; dose events indexed by `(status, scheduled_at)` already; push/WhatsApp sends are independent and retryable; AI calls happen only at setup, not per dose.
+
+**66. How would you make money / sustain it?**
+Options: free for families with a paid caregiver tier (multiple parents, weekly reports), partnerships with pharmacies/Jan Aushadhi Kendras for refill reminders, or NGO/government health programmes (ASHA workers). Production WhatsApp needs a verified business number and per-message template fees.
+
+**67. What's next?**
+Native-speaker-verified Tamil/Bengali/Marathi; Sarvam Hindi voice notes on WhatsApp; QR codes on strips (they increasingly carry batch/expiry); weekly adherence summary; refill reminders from strip count; more sourced risk categories (insulin, eye drops) from official Indian guidance.
+
+---
+
+## J. Tough / adversarial questions
+
+**68. "The AI misread my expiry date. Someone could take an expired pill."**
+That's exactly why the AI never decides: below 0.8 confidence, or any ambiguity, we fall back to manual; the human sees the cropped text and confirms before saving; unknown dates are never "OK". The remaining risk is a human confirming a wrong reading — we show the crop to make that hard.
+
+**69. "What if the parent taps 'ले ली' without taking it?"**
+We can't verify swallowing — no app can without a device. We make the honest state visible to the caregiver and keep the history.
+
+**70. "Isn't 0.8 an arbitrary threshold?"**
+It's a starting point; `ai_logs` + the eval set tell us how accuracy varies with confidence, and we tune it. It's in one constant (`EXPIRY_CONFIDENCE_MIN` in `lib/strip.ts`).
+
+**71. "Your WhatsApp demo only works on 5 phones — isn't that fake?"**
+No — it's Meta's real Cloud API, real webhook, real messages; the 5-number limit is Meta's free test-number rule. Production needs a verified business number, which costs money and is outside this hackathon's free-only constraint.
+
+**72. "Web Speech API sends audio to Google, doesn't it?"**
+On Chrome it can use Google's speech service. We only send short replies like "ले ली", not medical records; and the keyword match happens on the device.
+
+**73. "Why should I trust your Hindi translation of the FDA text?"**
+It's marked as a translation, a team member verified it (`verified_by`), and the original English with the link is one tap away.
+
+**74. "What if two parents live in the family?"**
+Current version supports one parent per family (stated in README). It's a data-model extension: `dose_events` would carry `member_id`.
+
+**75. "Does the free Supabase project pause?"**
+Free projects pause after ~7 days of low activity; the per-minute cron keeps it active through judging.
+
+---
+
+## K. Explain this code (be ready to open the file)
+
+| Ask | File / function | One-line answer |
+|---|---|---|
+| Dose pattern parsing | `lib/dosePattern.ts → parseDosePattern` | Regex for numeric patterns (3/4 parts, fractions, Devanagari digits), then an ordered rule table for abbreviations/Hindi; flags anything unrecognised |
+| Expiry parsing | `lib/expiry.ts → parseExpiry` | Strip labels, then try formats from most to least specific; month-only → end of month; sanity range; ambiguity flag |
+| MFG + shelf life | `lib/expiry.ts → expiryFromMfg` | MFG month + N months − 1 → end of that month (MFG 04/2025 + 24 → 03/2027) |
+| Decision after strip read | `lib/strip.ts → decideStrip` | Ordered gates → either a confident result with status/risk/speech, or a fallback reason |
+| Scheduler | `lib/tick.ts → runTick` | Claim due → remind; claim overdue → missed → alert (deduped) |
+| AI wrapper | `lib/gemini.ts → callGemini` | Schema output, zod validation, retries, timeout, logging, never throws |
+| Voice intent | `lib/intent.ts → matchIntent` | Normalise, check "not now" first, then negatives, then later, then taken; null if nothing |
+| Auth | `lib/auth.ts → requireMember` | Hash bearer token → devices → member; role check |
+| WhatsApp | `lib/waBot.ts → handleMessage` | Dedupe → JOIN → unknown number → buttons → text/voice → image (strip or prescription) |
+| Offline | `public/sw.js`, `lib/client/outbox.ts` | Network-first cache for pages/today; IndexedDB outbox flushed on sync/online |
+| Crop | `components/ui.tsx → CropImage` | CSS background-size/position computed from the 0–1000 box |
