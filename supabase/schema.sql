@@ -36,8 +36,10 @@ create table if not exists push_subscriptions (
   member_id uuid not null references members(id) on delete cascade,
   endpoint text unique not null,
   keys jsonb not null,
+  origin text,                                     -- site the subscription was made on (old domains are dropped)
   created_at timestamptz not null default now()
 );
+alter table push_subscriptions add column if not exists origin text;
 
 create table if not exists prescriptions (
   id uuid primary key default gen_random_uuid(),

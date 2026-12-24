@@ -37,7 +37,7 @@ export async function enablePush(): Promise<{ status: PushStatus; detail?: strin
     const sub =
       (await reg.pushManager.getSubscription()) ??
       (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) }));
-    await api("/api/push/subscribe", { method: "POST", json: { subscription: sub.toJSON() } });
+    await api("/api/push/subscribe", { method: "POST", json: { subscription: sub.toJSON(), origin: location.origin } });
     return { status: "granted" };
   } catch (e) {
     console.error(e);
@@ -51,7 +51,7 @@ export async function resyncPush() {
   try {
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
-    if (sub) await api("/api/push/subscribe", { method: "POST", json: { subscription: sub.toJSON() } });
+    if (sub) await api("/api/push/subscribe", { method: "POST", json: { subscription: sub.toJSON(), origin: location.origin } });
     else await enablePush(); // permission already granted, so no prompt appears
   } catch {
     /* ignore */

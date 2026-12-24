@@ -108,3 +108,4 @@ All values go into `D:\ai_for_bharat\.env.local` (never committed). Claude alrea
 
 - 17:00 Scope finalised: PWA + Web Push only; removed the unused chat-bot integration (code, UI, env vars, DB columns).
 - 17:40 writeup.md (every function + all thresholds). Fixed: parent's "नहीं ली" now alerts caregivers immediately (the screen promised it).
+- 18:10 Duplicate notifications after moving to the new Vercel URL: phones had subscriptions from both the old and new site. Deleted old-site subscriptions; subscriptions now store their origin and a new subscribe removes the member's other-origin ones.

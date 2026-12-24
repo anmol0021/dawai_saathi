@@ -317,7 +317,7 @@ Demo banner (if demo) → "connect parent's phone" card with the family code and
 
 ### 3.15 Settings, notifications card, logout
 - **Settings:** parent's four clock times (saving regenerates future doses), family code and join link, privacy note, logout.
-- **Notifications card** (`components/PushCard.tsx`, both roles): states — *ask* ("याद दिलाना चालू करें") · *on* (green bar + "टेस्ट भेजें" → `POST /api/push/test`) · *blocked* (Hindi steps: 🔒 → Permissions → Notifications → Allow; or app icon → App info → Notifications) · *error* (message + detail) · *unsupported* (iPhone: add to Home Screen first). The service-worker wait is bounded (8 s) so it never hangs silently. On every load the subscription is re-attached to the logged-in member (a phone used for both roles belongs to whoever logged in last).
+- **Notifications card** (`components/PushCard.tsx`, both roles): states — *ask* ("याद दिलाना चालू करें") · *on* (green bar + "टेस्ट भेजें" → `POST /api/push/test`) · *blocked* (Hindi steps: 🔒 → Permissions → Notifications → Allow; or app icon → App info → Notifications) · *error* (message + detail) · *unsupported* (iPhone: add to Home Screen first). The service-worker wait is bounded (8 s) so it never hangs silently. On every load the subscription is re-attached to the logged-in member (a phone used for both roles belongs to whoever logged in last). Each subscription stores the site address it was made on; subscribing on the current site removes that member's subscriptions from older addresses (otherwise an old deployment's service worker shows every reminder twice).
 
 ---
 
