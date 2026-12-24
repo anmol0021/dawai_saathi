@@ -2,7 +2,8 @@ import "server-only";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { db, uploadPhoto } from "./supabase";
-import { addDays, endOfMonth, istDate } from "./ist";
+import { addDays, endOfMonth, istDate, istToInstant } from "./ist";
+import type { Slot } from "./dosePattern";
 import { ensureSchedule } from "./doses";
 import { DEFAULT_SLOT_TIMES } from "./schedule";
 
@@ -98,4 +99,30 @@ export async function resetDemoFamily(familyId: string) {
     });
   }
   await ensureSchedule(familyId, today);
+
+  // Synthetic past week so the weekly summary has something to show: mostly taken,
+  // with two missed slots (3 days ago night, 5 days ago morning).
+  const { data: sched } = await db().from("medicines").select("id, slots").eq("family_id", familyId).eq("as_needed", false);
+  const past: Record<string, unknown>[] = [];
+  for (let back = 6; back >= 1; back--) {
+    const day = addDays(today, -back);
+    for (const m of sched ?? []) {
+      for (const slot of m.slots as Slot[]) {
+        const missed = (back === 3 && slot === "night") || (back === 5 && slot === "morning");
+        const at = istToInstant(day, DEFAULT_SLOT_TIMES[slot]).toISOString();
+        past.push({
+          family_id: familyId,
+          medicine_id: m.id,
+          slot,
+          scheduled_at: at,
+          status: missed ? "missed" : "taken",
+          notified_at: at,
+          responded_at: missed ? null : new Date(new Date(at).getTime() + 6 * 60_000).toISOString(),
+          response_source: missed ? null : back % 2 ? "voice" : "button",
+          caregiver_alerted_at: missed ? at : null,
+        });
+      }
+    }
+  }
+  if (past.length) await db().from("dose_events").upsert(past, { onConflict: "medicine_id,scheduled_at", ignoreDuplicates: true });
 }

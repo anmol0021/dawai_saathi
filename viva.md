@@ -58,6 +58,12 @@ Yes, "पत्ती जाँचें" on the PWA (the WhatsApp version is bu
 
 ---
 
+**14b. Do you read the QR codes on medicine packs?**
+Yes, on the phone with jsQR — no AI, no network. We parse GS1 `(17)` expiry and `(10)` batch, URLs with `exp=`/`batch=`, or "EXP" text (`lib/qr.ts`, 9 unit tests). The QR is a *second, independent source*: if it agrees with the AI's reading we say so; if not, we warn and make the human look. Not every strip has a QR yet, so it's a bonus, never required.
+
+**14c. What does the weekly summary show and why per "slot"?**
+Last 7 days, one box per medicine time (all pills at 8:00 count as one), plus a template sentence like "10/12 खुराक लीं। 2 छूटीं: शनि सुबह, सोम रात।" Families think in "missed Tuesday night", not per pill. Sent every Sunday as an alert too.
+
 ## C. AI — how it's used
 
 **15. Where exactly is AI used?**

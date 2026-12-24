@@ -6,9 +6,11 @@ import { istDate } from "./ist";
 import { raiseAlert, medLabel } from "./notify";
 import { t } from "./i18n";
 import { matchMedicine } from "./catalog";
+import { weeklySummary, weeklyText } from "./weekly";
+import { parentOf } from "./doses";
 
 /** Daily job: extend schedules, expiry warnings, "no valid strip" alerts. Safe to run repeatedly. */
-export async function runDaily(opts: { familyId?: string } = {}) {
+export async function runDaily(opts: { familyId?: string; forceWeekly?: boolean } = {}) {
   let q = db().from("families").select("*");
   if (opts.familyId) q = q.eq("id", opts.familyId);
   const { data: families } = await q;
@@ -19,6 +21,14 @@ export async function runDaily(opts: { familyId?: string } = {}) {
     report.scheduled += await ensureSchedule(f.id, today);
     const alerts = await scanFamilyExpiry(f.id, today);
     report.alerts += alerts;
+    // S5: Sunday weekly summary for caregivers (the daily cron runs ~07:00 IST)
+    const weekday = new Date(`${today}T12:00:00+05:30`).getUTCDay();
+    if (weekday === 0 || opts.forceWeekly) {
+      const w = await weeklySummary(f.id, familyNow(f));
+      const parent = await parentOf(f.id);
+      if (w.total > 0 && (await raiseAlert(f.id, "weekly_summary", `weekly:${today}`, { hi: weeklyText("hi", parent?.display_name ?? "", w), en: weeklyText("en", parent?.display_name ?? "", w), taken: w.taken, total: w.total }, (lang) => ({ text: weeklyText(lang, parent?.display_name ?? "", w) }))))
+        report.alerts++;
+    }
   }
   return report;
 }

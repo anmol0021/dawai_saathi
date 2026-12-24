@@ -4,6 +4,7 @@ import { matchMedicine } from "./catalog";
 import { riskMessage, RiskMessage } from "./risk";
 import { expiryUntilText, Key, Lang, t } from "./i18n";
 import type { StripResult } from "./schemas";
+import { riskStatusSpeech } from "./expirySpeech";
 import type { AiResult } from "./gemini";
 
 export const EXPIRY_CONFIDENCE_MIN = 0.8;
@@ -82,14 +83,7 @@ export function decideStrip(ai: AiResult<StripResult>, lang: Lang, today: string
   const { status, days_left } = expiryStatus(parsed.date, today);
   const match = matchOf(d);
   const until = expiryUntilText(lang, parsed.date, parsed.day === null);
-  const speech =
-    status === "expired"
-      ? t(lang, "check_result_expired")
-      : status === "soon"
-        ? days_left === 0
-          ? t(lang, "check_result_last_day")
-          : t(lang, "check_result_soon", { days: days_left ?? 0 })
-        : t(lang, "check_result_ok", { until });
+  const speech = riskStatusSpeech(lang, status, days_left, parsed.date, parsed.day === null);
   return {
     ai: d,
     parsed,

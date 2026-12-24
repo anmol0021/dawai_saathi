@@ -6,6 +6,7 @@ import { ensureDemoFamily } from "@/lib/seed";
 import { ensureSchedule, getFamily } from "@/lib/doses";
 import { istDate, istToInstant } from "@/lib/ist";
 import { runTick } from "@/lib/tick";
+import { runDaily } from "@/lib/daily";
 
 export const maxDuration = 60;
 
@@ -15,6 +16,7 @@ const Body = z.object({
   advance_minutes: z.number().int().min(1).max(24 * 60).optional(),
   fast_mode: z.boolean().optional(),
   real_time: z.boolean().optional(), // go back to the real clock
+  weekly: z.boolean().optional(), // send the Sunday weekly summary now
 });
 
 /** Demo controls: run the same scheduler logic on a virtual clock for the demo family only. */
@@ -44,6 +46,11 @@ export const POST = handle(async (req: Request) => {
     patch.virtual_now = new Date(base.getTime() + b.advance_minutes * 60_000).toISOString();
   }
   if (Object.keys(patch).length) await db().from("families").update(patch).eq("id", familyId);
+  if (b.weekly) {
+    await db().from("alerts").delete().eq("family_id", familyId).eq("kind", "weekly_summary");
+    const r = await runDaily({ familyId, forceWeekly: true });
+    return Response.json({ virtual_now: family.virtual_now, fast_mode: family.fast_mode, report: { reminders: 0, missed: 0, alerts: r.alerts } });
+  }
   const report = (b.time || b.advance_minutes) && !b.real_time ? await runTick({ familyId }) : null;
   const after = await getFamily(familyId);
   return Response.json({ virtual_now: after.virtual_now, fast_mode: after.fast_mode, report });

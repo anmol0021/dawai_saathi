@@ -88,6 +88,9 @@ function DemoPanel() {
             Real time
           </Btn>
         </div>
+        <Btn variant="secondary" disabled={busy} onClick={() => sim({ weekly: true }, "send weekly summary")}>
+          📊 Send weekly summary now
+        </Btn>
         <Btn variant="danger" disabled={busy} onClick={reset}>
           ↺ Reset demo family
         </Btn>

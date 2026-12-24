@@ -43,11 +43,23 @@ async function main() {
     const got = d.fallback_required ? null : d.parsed?.date ?? null;
     let verdict: string;
     if (c.expiry === null) {
-      if (got === null) (correctFallback++, (verdict = "✓ fell back (expected)"));
-      else (wrongDate++, (verdict = `✗ gave ${got}, expected fallback`));
-    } else if (got === c.expiry) (correct++, (verdict = "✓ correct"));
-    else if (got === null) (missedFallback++, (verdict = `~ fell back (safe), suggestion ${d.parsed?.date ?? "-"}`));
-    else (wrongDate++, (verdict = `✗ WRONG ${got} vs ${c.expiry}`));
+      if (got === null) {
+        correctFallback++;
+        verdict = "✓ fell back (expected)";
+      } else {
+        wrongDate++;
+        verdict = `✗ gave ${got}, expected fallback`;
+      }
+    } else if (got === c.expiry) {
+      correct++;
+      verdict = "✓ correct";
+    } else if (got === null) {
+      missedFallback++;
+      verdict = `~ fell back (safe), suggestion ${d.parsed?.date ?? "-"}`;
+    } else {
+      wrongDate++;
+      verdict = `✗ WRONG ${got} vs ${c.expiry}`;
+    }
     console.log(`  ${c.file.padEnd(22)} raw=${JSON.stringify(d.ai?.expiry_raw ?? null).padEnd(22)} conf=${(d.ai?.expiry_confidence ?? 0).toFixed(2)} ${ai.latency_ms} ms  ${verdict}${c.note ? `  (${c.note})` : ""}`);
   }
   if (strips.length) {

@@ -174,6 +174,16 @@ Two equal options:
 - The warning text is **not written by AI**. It is quoted from the **US FDA consumer page "Don't Be Tempted to Use Expired Medicines"** (public domain), with a Hindi translation a human must verify (`verified_by`). Categories without a source URL are never shown; the fallback is "हमें पक्का नहीं पता। कृपया फार्मासिस्ट या डॉक्टर से पूछें।"
 - We looked for an official Indian consumer page (CDSCO, NHP) and couldn't find/read one on expired medicines — so we say that instead of inventing one.
 
+### 4.7b QR codes on packs (`lib/qr.ts`, `lib/client/qr.ts`)
+- Many Indian medicine packs now carry a QR / 2D code. When a strip photo is taken, the phone tries to decode a QR **locally** with jsQR (no network, no AI; loaded only on the strip screens).
+- `parseQrPayload()` understands three shapes: **GS1** (`(01)GTIN(17)YYMMDD(10)BATCH`, also the raw form with invisible separators; `DD=00` means end of month), a **URL** with `exp=`/`batch=` parameters, or **text** containing an "EXP" label. Anything else → nothing (never a guess).
+- The QR date is shown as a separate source ("पैक के QR कोड में लिखा है…"). If it **matches** the AI's reading, we say so (two independent sources agree). If it **differs**, we show a red warning and don't offer the one-tap QR button — the human must look at the strip. Saved with `expiry_source = 'qr'`.
+
+### 4.7c Weekly summary (`lib/weekly.ts`)
+- Counts the last 7 IST days per **slot instance** (all pills at 8:00 on Tuesday = one dose), because that's how families think ("missed Tuesday night").
+- Dashboard shows a 7×slots grid (✓ / ✗ / ½ / ·) and a template sentence; every Sunday the daily cron raises a `weekly_summary` alert (push) once (dedupe key `weekly:<date>`).
+- The demo reset adds 6 days of synthetic history (two misses) so the grid isn't empty; demo panel has "Send weekly summary now".
+
 ### 4.8 Demo controls (`/demo`, `app/api/demo/*`)
 - A judge can't wait until 8 PM. The demo family can run on a **virtual clock** (`families.virtual_now`). "Simulate 08:00" sets the clock and runs **the same `runTick()`** used by the real cron; "+31 min" moves the clock forward so the dose becomes **missed**; fast mode makes the missed window 1 minute; "Reset" restores the synthetic demo data.
 - Protected by `DEMO_KEY` so random visitors can't spam it.

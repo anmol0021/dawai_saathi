@@ -124,4 +124,5 @@ All values go into `D:\ai_for_bharat\.env.local` (never committed). Claude alrea
 - 11:45 Deployed: https://dawai-saathi-navy.vercel.app — smoke test 17/17 green on production (prescription 1.9 s, strips 1.5–2 s, Mumbai region). Cron endpoints verified.
 - 12:10 cron-job.org live (200 every minute). Cron secret now also accepted as `?secret=` (dashboard header kept failing). Parent route 192 KB gz.
 - 12:15 **WhatsApp dropped (user decision):** Meta: "Facebook account too new to create a business account". Bot code kept; verified with simulated signed webhooks (scripts/wa-sim.mjs). README/eli5/viva say so honestly. Steps E/G in §3 no longer needed.
+- 12:45 S3 QR decode (jsQR on phone + GS1/URL/text parser, 9 tests, verified on synthetic QR strip) and S5 weekly summary (dashboard grid + Sunday alert + demo button + synthetic past week) done.
 - Note: VAPID public key env var is `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (browser needs it), not `VAPID_PUBLIC_KEY` as in spec.

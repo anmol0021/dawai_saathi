@@ -10,6 +10,8 @@ import { Btn, Card, CropImage, Notice, Spinner, StatusChip } from "./ui";
 import { PhotoPicker, type Photo } from "./PhotoPicker";
 import { ExpiryInput, type ExpiryValue } from "./ExpiryInput";
 import { RiskBlock } from "./ParentToday";
+import { decodeQr, type QrResult } from "@/lib/client/qr";
+import { riskStatusSpeech } from "@/lib/expirySpeech";
 
 interface ReadResult {
   ai: { name_read: string | null; batch: string | null; expiry_raw: string | null; expiry_confidence: number; expiry_box_2d: number[] | null; name_confidence: number } | null;
@@ -35,7 +37,7 @@ interface Med {
   generic_name: string | null;
 }
 
-type Expiry = Omit<ExpiryValue, "source"> & { source: ExpiryValue["source"] | "photo_ai" };
+type Expiry = Omit<ExpiryValue, "source"> & { source: ExpiryValue["source"] | "photo_ai" | "qr" };
 
 type Stage = "choose" | "capture" | "reading" | "result" | "manual" | "details" | "saved";
 
@@ -54,6 +56,7 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
   const [slow, setSlow] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "warn" | "bad"; text: string } | null>(null);
   const abort = useRef<AbortController | null>(null);
+  const [qr, setQr] = useState<QrResult | null>(null);
 
   useEffect(() => {
     if (role === "caregiver")
@@ -110,13 +113,13 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
     const body = {
       medicine_id: medId || null,
       name_read: name || null,
-      batch: result?.ai?.batch ?? null,
+      batch: result?.ai?.batch ?? qr?.batch ?? null,
       image_paths: result?.image_paths ?? [],
       thumb_path: result?.thumb_path ?? null,
       expiry: expiry ? { year: expiry.year, month: expiry.month, day: expiry.day } : null,
       expiry_raw_text: expiry?.raw ?? null,
       expiry_source: expiry?.source ?? "manual_picker",
-      expiry_confidence: expiry?.source === "photo_ai" ? result?.ai?.expiry_confidence ?? null : 1,
+      expiry_confidence: expiry?.source === "photo_ai" ? result?.ai?.expiry_confidence ?? null : 1, // human-confirmed
       expiry_bbox: expiry?.source === "photo_ai" ? result?.ai?.expiry_box_2d ?? null : null,
     };
     try {
@@ -140,6 +143,7 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
 
   function reset() {
     setPhotos([]);
+    setQr(null);
     setResult(null);
     setExpiry(null);
     setName("");
@@ -149,6 +153,44 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
   }
 
   const today = istDate();
+
+  function useQr() {
+    if (!qr?.expiry) return;
+    setExpiry({ year: qr.expiry.year, month: qr.expiry.month, day: qr.expiry.day, source: "qr", raw: qr.raw.slice(0, 120) });
+    setStage("details");
+  }
+
+  // Does the QR agree with what the AI read from the printed text?
+  const qrAgrees = qr?.expiry && result?.parsed?.date ? qr.expiry.date === result.parsed.date : null;
+  const qrStatus = qr?.expiry ? expiryStatus(qr.expiry.date, today) : null;
+
+  const qrCard =
+    qr?.expiry ? (
+      <div className={`flex flex-col gap-2 rounded-2xl border-2 p-3 ${qrAgrees === false ? "border-red-400 bg-red-50" : "border-teal-400 bg-teal-50"}`}>
+        <p className="text-lg font-semibold">
+          🔳 {en ? "QR code on the pack says" : "पैक के QR कोड में लिखा है"}: {expiryUntilText(lang, qr.expiry.date, qr.expiry.day === null)}
+          {qr.batch ? ` · B.No ${qr.batch}` : ""}
+        </p>
+        {qrStatus && <StatusChip status={qrStatus.status} lang={lang} />}
+        {qrAgrees === true && <p className="text-base text-teal-900">✓ {en ? "Matches the printed date the AI read." : "AI ने जो छपी तारीख पढ़ी, उससे मेल खाता है।"}</p>}
+        {qrAgrees === false && (
+          <p className="text-base font-semibold text-red-800">
+            ⚠️ {en ? "QR and printed date differ — please look at the strip yourself." : "QR और छपी तारीख अलग हैं — कृपया पत्ती पर खुद देखें।"}
+          </p>
+        )}
+        {mode === "check" && qrStatus && !result?.parsed?.date && (
+          <Btn variant="secondary" onClick={() => speak(riskStatusSpeech(lang, qrStatus.status, qrStatus.days_left, qr.expiry!.date, qr.expiry!.day === null), lang)}>
+            {t("listen")}
+          </Btn>
+        )}
+        {(mode === "add" || role === "caregiver") && qrAgrees !== false && (
+          <Btn size="md" onClick={useQr}>
+            ✓ {en ? "Use the QR date" : "QR वाली तारीख लें"}
+          </Btn>
+        )}
+      </div>
+    ) : null;
+
   const manualStatus = expiry ? expiryStatus(new Date(Date.UTC(expiry.year, expiry.month - 1 + (expiry.day ? 0 : 1), expiry.day ?? 0)).toISOString().slice(0, 10), today) : null;
 
   return (
@@ -182,7 +224,11 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
               label={photos.length === 0 ? (en ? "📷 Take photo" : "📷 फोटो लें") : en ? "📷 Add back side (optional)" : "📷 पीछे की फोटो (ज़रूरी नहीं)"}
               variant={photos.length === 0 ? "primary" : "secondary"}
               size={photos.length === 0 ? "xl" : "lg"}
-              onPhoto={(p) => setPhotos((ps) => [...ps, p])}
+              onPhoto={(p) => {
+                setPhotos((ps) => [...ps, p]);
+                // QR decoding runs on the phone in the background; never blocks the flow
+                if (!qr) decodeQr(p.blob).then((r) => r && (r.expiry || r.batch) && setQr(r));
+              }}
             />
           )}
           {photos.length > 0 && (
@@ -211,6 +257,7 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
 
       {stage === "result" && (
         <Card className="flex flex-col gap-4">
+          {qrCard}
           {result && !result.fallback_required ? (
             <>
               {photos[0] && result.ai?.expiry_box_2d && <CropImage src={photos[0].url} box={result.ai.expiry_box_2d} alt="expiry text" />}
@@ -270,6 +317,7 @@ export function StripFlow({ mode }: { mode: "add" | "check" }) {
       {stage === "manual" && (
         <Card className="flex flex-col gap-4">
           {result?.fallback_required && <Notice kind="warn">{result.message}</Notice>}
+          {qrCard}
           {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {photos[0] && <img src={photos[0].url} alt="" className="max-h-64 w-full rounded-xl object-contain bg-slate-100" />}

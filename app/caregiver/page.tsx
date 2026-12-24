@@ -16,13 +16,24 @@ interface Dashboard {
   adherence: { taken: number; total: number; percent: number | null; missed: { slot: string; scheduled_at: string }[] };
   alerts: { id: string; kind: string; payload: Record<string, unknown>; created_at: string }[];
   wa_last: { status: string; created_at: string } | null;
+  weekly: {
+    text: string;
+    taken: number;
+    total: number;
+    days: { date: string; weekday: number; slots: { slot: string; time: string; status: "taken" | "missed" | "partial" | "pending" }[] }[];
+  };
 }
+
+const WD = { hi: ["रवि", "सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि"], en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] };
+const CELL = { taken: "✓", missed: "✗", partial: "½", pending: "·" };
+const CELL_CLS = { taken: "bg-green-100 text-green-900", missed: "bg-red-100 text-red-800 font-bold", partial: "bg-amber-100 text-amber-900", pending: "bg-slate-50 text-slate-400" };
 
 const ALERT_TEXT: Record<string, { icon: string; hi: string; en: string }> = {
   missed_dose: { icon: "⚠️", hi: "दवा छूट गई", en: "Missed dose" },
   expiry_soon: { icon: "🟡", hi: "जल्द एक्सपायर", en: "Expiring soon" },
   expired: { icon: "🔴", hi: "पत्ती एक्सपायर", en: "Strip expired" },
   no_valid_strip: { icon: "🛒", hi: "नई पत्ती खरीदें", en: "Buy a new strip" },
+  weekly_summary: { icon: "📊", hi: "हफ्ते का हाल", en: "Weekly summary" },
 };
 
 function DashboardInner() {
@@ -122,6 +133,27 @@ function DashboardInner() {
         </div>
       </Card>
 
+      {d.weekly.total > 0 && (
+        <Card className="flex flex-col gap-3">
+          <h2 className="text-xl font-bold">📊 {en ? "This week" : "यह हफ्ता"}</h2>
+          <p className="text-lg">{d.weekly.text}</p>
+          <div className="grid grid-cols-7 gap-1 text-center text-sm" role="table" aria-label="weekly doses">
+            {d.weekly.days.map((day) => (
+              <div key={day.date} className="flex flex-col gap-1" role="row">
+                <span className="font-semibold text-slate-600">{WD[lang][day.weekday]}</span>
+                {day.slots.length === 0 && <span className="rounded bg-slate-50 py-1 text-slate-300">—</span>}
+                {day.slots.map((c) => (
+                  <span key={c.time} title={`${c.slot} ${c.time}`} className={`rounded py-1 ${CELL_CLS[c.status]}`}>
+                    {CELL[c.status]}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+          <p className="text-sm text-slate-500">{en ? "One box per medicine time (all pills at 8:00 count as one). ✓ taken · ✗ missed · ½ some · · upcoming" : "हर दवा-समय का एक खाना (8 बजे की सब गोलियाँ = एक)। ✓ ली · ✗ छूटी · ½ कुछ · · बाकी"}</p>
+        </Card>
+      )}
+
       <section className="flex flex-col gap-3">
         <h2 className="text-2xl font-bold">{en ? `${d.parent?.name}'s day` : `${d.parent?.name} जी का आज`}</h2>
         {d.slots.length === 0 ? (
@@ -139,7 +171,7 @@ function DashboardInner() {
           <h2 className="text-2xl font-bold">{en ? "Alerts" : "सूचनाएँ"}</h2>
           {d.alerts.map((a) => {
             const meta = ALERT_TEXT[a.kind] ?? { icon: "•", hi: a.kind, en: a.kind };
-            const p = a.payload as { name?: string; medicines?: string[]; days_left?: number; slot?: string };
+            const p = a.payload as { name?: string; medicines?: string[]; days_left?: number; slot?: string; hi?: string; en?: string };
             return (
               <Card key={a.id} className="flex items-start gap-3 py-3">
                 <span className="text-2xl">{meta.icon}</span>
@@ -150,6 +182,7 @@ function DashboardInner() {
                     {p.medicines ? `: ${p.medicines.join(", ")}` : ""}
                     {p.days_left !== undefined ? ` (${p.days_left} ${en ? "days" : "दिन"})` : ""}
                   </p>
+                  {a.kind === "weekly_summary" && <p className="text-base">{p[lang]}</p>}
                   <p className="text-sm text-slate-500">{new Date(a.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "short", timeStyle: "short" })}</p>
                 </div>
               </Card>
