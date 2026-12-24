@@ -117,6 +117,30 @@ One sentence (top of README):
 5. The confirmation screen shows, for each line, the **cropped part of the photo** (from the AI's bounding box), what was written, editable fields, and a yellow **"कृपया जाँचें"** badge with reasons.
 6. On "Confirm", `POST /api/medicines` saves the medicines (`confirmed_by_caregiver = true`) and `ensureSchedule()` creates **dose events** for today + 2 days.
 
+**What does "AI 80%" or "AI 85%" under a medicine mean? (in simple words)**
+
+Think of a person reading a doctor's messy handwriting aloud and adding, *"I'm about 85% sure I read this line right."* That is exactly what this number is.
+
+- When the AI reads each line of the prescription, we ask it to also say **how sure it is that it read the whole line correctly**: the name, the dose pattern (like 1-0-1), the food instruction and the number of days.
+- It answers with a number between 0 and 1 (for example 0.85). We show it as a percentage: **"AI 85%"**.
+- It is **one score for the whole line**, not just for the name.
+
+**What the app does with it**
+
+| AI's confidence | What happens |
+|---|---|
+| **Below 75%** | The line gets the yellow **"कृपया जाँचें"** (please check) badge with the reason **"AI को पक्का नहीं"** (AI is not sure). |
+| **75% or more** | The line *can* pass without a flag, **but only if everything else is also fine**: the name is found in the list of real medicines, the dose pattern is understood, and the line is not crossed out. |
+
+**Why we never trust this number alone**
+
+- It is the AI's **own guess about itself**, not a measured accuracy. AI models are often over-confident, especially on messy handwriting.
+- Real example from our own testing: the AI read "Ace DEE" and said **80%**, but no medicine called "Ace DEE" exists. The closest real one is **"Acedee SP"**. The confidence looked fine; the name check caught the problem.
+- That is why every line goes through **three separate checks**: the AI's confidence, our dose-pattern rules, and the real-medicine list. And finally **a person confirms** before anything is scheduled.
+
+**Not the same as the AI's suggestion.** When a name is not found, the AI takes a second look and may suggest a real name ("क्या यह Glycomet है?"). That suggestion has its own confidence, which is not shown: we only display a suggestion if the AI is at least **70%** sure **and** the name is one of the real medicines we offered it.
+
+
 **Name check against real medicines (`lib/verifyNames.ts`, `lib/brandRank.ts`).** Handwriting is the hardest part, so every name the AI read is checked against **~1.8 lakh real Indian brand names** (public MIT-licensed dataset, stored in Postgres table `med_brands`):
 - **Found** (e.g. "Telvas-H") → green "✓ भारतीय दवा सूची में मिली — Telmisartan + Hydrochlorothiazide" (the composition also fills the generic name).
 - **Only the first word matches** (e.g. "Pantaloc RAFT" → "Pantaloc") → amber "partly matches, check the full name"; it does **not** fill in the generic (we learned this when "Ace DEE" partly matched the brand "Ace" = paracetamol — a wrong identity; first-word matches now also need ≥ 5 letters).
