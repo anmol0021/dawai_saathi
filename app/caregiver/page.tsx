@@ -33,6 +33,7 @@ const ALERT_TEXT: Record<string, { icon: string; hi: string; en: string }> = {
   expired: { icon: "🔴", hi: "पत्ती एक्सपायर", en: "Strip expired" },
   no_valid_strip: { icon: "🛒", hi: "नई पत्ती खरीदें", en: "Buy a new strip" },
   weekly_summary: { icon: "📊", hi: "हफ्ते का हाल", en: "Weekly summary" },
+  not_taken: { icon: "✗", hi: "दवा नहीं ली (बताया)", en: "Said not taken" },
 };
 
 function DashboardInner() {

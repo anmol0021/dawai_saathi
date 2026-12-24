@@ -107,3 +107,4 @@ All values go into `D:\ai_for_bharat\.env.local` (never committed). Claude alrea
 - Note: VAPID public key env var is `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (browser needs it), not `VAPID_PUBLIC_KEY` as in spec.
 
 - 17:00 Scope finalised: PWA + Web Push only; removed the unused chat-bot integration (code, UI, env vars, DB columns).
+- 17:40 writeup.md (every function + all thresholds). Fixed: parent's "नहीं ली" now alerts caregivers immediately (the screen promised it).

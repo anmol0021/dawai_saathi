@@ -40,7 +40,7 @@ export const POST = handle(async (req: Request) => {
       .update({ status: "pending", notified_at: null, snooze_until: null, responded_at: null, response_source: null, caregiver_alerted_at: null })
       .eq("family_id", familyId)
       .eq("scheduled_at", at.toISOString());
-    await db().from("alerts").delete().eq("family_id", familyId).eq("dedupe_key", `missed:${at.toISOString()}`);
+    await db().from("alerts").delete().eq("family_id", familyId).in("dedupe_key", [`missed:${at.toISOString()}`, `nottaken:${at.toISOString()}`]);
   } else if (b.advance_minutes) {
     const base = family.virtual_now ? new Date(family.virtual_now) : new Date();
     patch.virtual_now = new Date(base.getTime() + b.advance_minutes * 60_000).toISOString();
