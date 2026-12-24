@@ -4,7 +4,7 @@ import { SwRegister } from "@/components/SwRegister";
 
 export const metadata: Metadata = {
   title: "Dawai Saathi — दवाई साथी",
-  description: "Medicine reminders and strip expiry checks for elderly parents, in Hindi, with voice and WhatsApp.",
+  description: "Medicine reminders and strip expiry checks for elderly parents, in Hindi, with voice reminders.",
   applicationName: "Dawai Saathi",
   appleWebApp: { capable: true, title: "दवाई साथी", statusBarStyle: "default" },
 };

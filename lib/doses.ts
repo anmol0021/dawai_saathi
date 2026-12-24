@@ -237,24 +237,11 @@ export async function respondToSlot(opts: {
   const ids = open.map((d) => d.id);
   const patch =
     opts.status === "later"
-      ? { status: "pending", snooze_until: new Date(now.getTime() + 15 * 60_000).toISOString(), notified_at: null, wa_notified_at: null }
+      ? { status: "pending", snooze_until: new Date(now.getTime() + 15 * 60_000).toISOString(), notified_at: null }
       : { status: opts.status, responded_at: new Date().toISOString(), response_source: opts.source };
   const { error } = await db().from("dose_events").update(patch).in("id", ids);
   if (error) throw new Error(error.message);
   return { ok: true, updated: ids.length };
-}
-
-/** For WhatsApp text/voice replies: the most recent notified dose that is still open. */
-export async function latestOpenDose(familyId: string): Promise<DoseRow | null> {
-  const { data } = await db()
-    .from("dose_events")
-    .select("*")
-    .eq("family_id", familyId)
-    .in("status", ["pending", "missed"])
-    .not("notified_at", "is", null)
-    .order("scheduled_at", { ascending: false })
-    .limit(1);
-  return ((data ?? [])[0] as DoseRow) ?? null;
 }
 
 export { slotTime };

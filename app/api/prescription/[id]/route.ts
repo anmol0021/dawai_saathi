@@ -4,7 +4,7 @@ import { processPrescription } from "@/lib/prescription";
 import { verifyPrescriptionNames } from "@/lib/verifyNames";
 import { PrescriptionResult } from "@/lib/schemas";
 
-/** Load a draft prescription (e.g. one sent on WhatsApp) for the confirmation screen. */
+/** Load a saved draft prescription for the confirmation screen. */
 export const GET = handle(async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
   const me = await requireMember(req, "caregiver");
   const { id } = await ctx.params;

@@ -4,7 +4,7 @@ import { Btn, useLang } from "@/components/ui";
 import { Logo } from "@/components/icons";
 import { FamilyLogin } from "@/components/FamilyLogin";
 
-/** Join link the caregiver shares on WhatsApp: /join/123456 → the parent taps their own name once. */
+/** Join link the caregiver shares (phone share sheet): /join/123456 → the parent taps their own name once. */
 export default function JoinPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = use(params);
   const { lang, setLang } = useLang();

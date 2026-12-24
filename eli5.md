@@ -18,7 +18,7 @@ Amit worries but can't call every few hours.
 **Dawai Saathi** ("medicine friend") fixes both:
 - Amit takes a photo of the **prescription** → AI reads the medicine lines → Amit checks them → a **schedule** is made.
 - Amit photographs each **strip** → AI reads the expiry date → if the AI isn't sure, Amit picks/types/speaks the date himself.
-- At medicine time, Ramesh ji's phone **rings** (Web Push) and he gets a **WhatsApp** message with a **photo of the actual strip**, the name in Hindi, and buttons. The app **speaks** the reminder in Hindi.
+- At medicine time, Ramesh ji's phone **rings** (Web Push). Tapping it opens a screen with a **photo of the actual strip**, the name in Hindi, and big buttons. The app **speaks** the reminder in Hindi.
 - He taps **"ले ली ✓"** or just **says "ले ली"**. If he doesn't respond in 30 minutes, **Amit gets an alert**.
 - If a strip is **expired**, the app shows a red warning with a **sourced** message (US FDA), and never lets the AI make up medical advice.
 
@@ -43,7 +43,6 @@ One sentence (top of README):
 | **zod** | A library that checks "is this JSON really the shape we expect?". If not, we reject it. | `lib/schemas.ts` |
 | **Deterministic code** | Normal code: same input → always the same output. No guessing. | `lib/dosePattern.ts`, `lib/expiry.ts`, `lib/schedule.ts` |
 | **Cron** | An alarm clock for servers: "call this URL every minute". | `/api/cron/tick`, `vercel.json` |
-| **Webhook** | The reverse of an API call: WhatsApp calls *our* URL when a message arrives. | `/api/whatsapp/webhook` |
 | **Web Push** | The standard way a website sends a notification to your phone, even when the site is closed. | `lib/push.ts`, `public/sw.js` |
 | **VAPID keys** | A key pair that proves to Google/Mozilla's push servers that the notification really comes from us. | `.env.local` |
 | **Service worker** | A small script the browser keeps running in the background for our site: caches pages for offline, receives push messages. | `public/sw.js` |
@@ -65,7 +64,6 @@ One sentence (top of README):
    │ PWA: Today screen, big   │              │ PWA: scan prescription,  │
    │ strip photos, Hindi TTS, │              │ add strips, medicine box,│
    │ "ले ली" button / mic      │              │ dashboard, demo panel    │
-   │ + WhatsApp chat with bot │              │ + WhatsApp alerts        │
    └────────────┬─────────────┘              └────────────┬─────────────┘
                 │ HTTPS (JSON)          Web Push ▲          │
                 ▼                                │          ▼
@@ -76,7 +74,6 @@ One sentence (top of README):
    │  Deterministic brain: dosePattern.ts  expiry.ts  schedule.ts      │
    │                       strip.ts  risk.ts  intent.ts  tick.ts       │
    │  /api/cron/tick  ◄── cron-job.org every minute                    │
-   │  /api/whatsapp/webhook ◄──► Meta WhatsApp Cloud API (test number) │
    └───────────────┬──────────────────────────────────────────────────┘
                    ▼ (secret key, server only)
            Supabase Postgres + private "photos" bucket
@@ -102,7 +99,7 @@ One sentence (top of README):
 2. `POST /api/family` (`app/api/family/route.ts`) creates a **family** with a random **6-digit code**, a **caregiver** member and a **parent** member.
 3. The server creates a random **device token**, stores only its **SHA-256 hash** in the `devices` table, and gives the token to the phone, which keeps it in `localStorage`.
 4. Every later request sends `Authorization: Bearer <token>`; `requireMember()` in `lib/auth.ts` hashes it and looks it up.
-5. Caregiver shares `https://<app>/join/123456` on WhatsApp (using the phone's own share sheet — free). Parent taps → "मुझे दवा की याद चाहिए" → gets their own device token.
+5. Caregiver shares `https://<app>/join/123456` through the phone's own share sheet (any chat app — free). Parent taps → "मुझे दवा की याद चाहिए" → gets their own device token.
 
 6. **Log out / log back in.** "इस फ़ोन से लॉग आउट" (parent screen bottom, caregiver Settings) deletes this device's token row and its push subscription on the server, and unsubscribes the browser — so reminders stop on that phone. The confirm dialog shows the **family code**. To come back: start screen → "पहले से परिवार है? लॉग इन करें" (or the `/join/<code>` link) → enter the code → tap your own name ("मैं Amit हूँ" / the parent) or join as a new member. Logging back in re-uses the same member, so history and settings are kept and there are no duplicates.
 
@@ -154,8 +151,8 @@ Two equal options:
 - `cron-job.org` calls `/api/cron/tick` **every minute** with our secret (accepted as an `x-cron-secret` header, a Bearer token, or `?secret=` in the URL — we added the URL form after the cron dashboard's header field kept getting mangled; the worst a leaked secret can do is trigger an idempotent tick early).
 - `runTick()` for each family:
   1. Finds pending doses whose time has come (and not older than 3 h), then **claims** them with a conditional update (`set notified_at = now where notified_at is null`). Only rows we actually claimed get a reminder → two overlapping cron calls can't double-send.
-  2. Sends **Web Push** and **WhatsApp** *independently* (`Promise.allSettled`) — if WhatsApp fails, push still goes, and vice versa.
-  3. Finds pending doses older than the **missed window** (30 min; 1 min in demo fast mode) → claims them as `missed` → alerts every caregiver (push + WhatsApp). Misses older than 6 h are recorded silently so a server restart can't spam old alerts.
+  2. Sends a **Web Push** notification to every device of the parent (dead subscriptions are removed automatically).
+  3. Finds pending doses older than the **missed window** (30 min; 1 min in demo fast mode) → claims them as `missed` → alerts every caregiver by push (and on their dashboard). Misses older than 6 h are recorded silently so a server restart can't spam old alerts.
 - Push payload text comes from **templates** (`lib/i18n.ts`), e.g. "सुबह 8 बजे: मेटफॉर्मिन 500 mg — 1 गोली, खाने के बाद".
 - Tapping the notification opens `/parent/dose/<id>?speak=1` → the dose screen speaks the sentence via `speechSynthesis` (`hi-IN`). If the phone has no Hindi voice → big text + vibration. If autoplay is blocked → a pulsing "▶ सुनें" button.
 - **If push is denied**, the parent screen polls `/api/today` every 60 s while open, and the caregiver dashboard shows "Notifications are off on Papa's phone".
@@ -165,16 +162,6 @@ Two equal options:
 - Voice: on-device speech recognition → `matchIntent()` (`lib/intent.ts`) with Hindi/Hinglish/English keyword lists ("ले ली", "haan le li bhai", "abhi nahi", "nahi li"…). Only if no keyword matches do we ask Gemini, and only a **confident "taken" (≥ 0.7)** counts. Anything else → "माफ़ कीजिए, समझ नहीं आया। ऊपर वाला हरा बटन दबाएँ।" — **we never assume taken**.
 - The response applies to the **whole slot** (all medicines due at 8:00), because that is how people take pills: together.
 - **Offline**: the response goes into the IndexedDB **outbox** (`postOrQueue`), the UI says "✓ सेव हो गया (इंटरनेट आने पर भेज देंगे)", and it is sent when the phone is back online (service worker Background Sync on Android, or the `online` event).
-
-### 4.6 WhatsApp bot (`lib/waBot.ts`, `lib/whatsapp.ts`) — code complete, **not live**
-> **Status (24 Dec, 12:15):** Meta would not let our new Facebook account create the business account that even the free test number needs ("Your Facebook account is too new"). We chose not to fake it and not to use unofficial WhatsApp-Web automation (breaks WhatsApp's terms, can get the number banned, needs an always-on server). The bot below is fully written and was tested with **simulated, signed Meta webhooks** (`scripts/wa-sim.mjs`: handshake, bad signature rejected, JOIN, "haan le li" → taken, "later" button → snooze, Meta retry de-duplicated). Activating it later = create the Meta app from an established account + set 5 env vars; no code changes.
-
-- Meta's **free test number** can message up to **5 verified phones**. Each person links their number by sending `JOIN 123456 <id>` (a link in Settings pre-fills it).
-- The webhook **verifies Meta's signature** (`X-Hub-Signature-256`, HMAC-SHA256 with the app secret), answers **200 immediately**, and does the work in the background with `after()` (Meta retries if we're slow; AI calls take seconds).
-- Retries are **de-duplicated** by WhatsApp message id (unique column).
-- **24-hour rule:** WhatsApp lets a business send free-form messages only within 24 h after the user last wrote. Inside the window we send the **strip photo** + an **interactive button message**; outside it we send a pre-approved **template** with quick-reply buttons. Every reply re-opens the window.
-- Incoming: button tap → dose response; text "le li" / voice note → same intent logic as the app; **photo** → "check a strip" with the expiry answer, risk text and source; caregiver photo with caption "parcha" → prescription draft + link to confirm in the app (editing must happen in the app).
-- Unknown numbers get join instructions only — never family data.
 
 ### 4.7 Expiry warnings (`lib/daily.ts`, `lib/risk.ts`, `data/riskTable.json`)
 - Daily (Vercel cron) and right after a strip is saved: strips entering ≤ 30 days → caregiver alert; expired → caregiver alert + red banner on the parent's Today screen; a scheduled medicine whose strips are all expired/unknown → "नई पत्ती खरीदें".
@@ -210,7 +197,6 @@ Real problem raised by our own family: the chemist cuts a few tablets off a stri
 | Decision | We chose | Why | Why not the alternatives |
 |---|---|---|---|
 | Platform | **PWA** (web app) | A link works on any phone instantly — judges must open a live link; no Play Store review; installable; push + offline supported on Android Chrome | Native Android/Flutter: slower to build in 24 h, judges must install an APK. React Native/Expo: still an install for full features |
-| Second channel | **WhatsApp** (built, not activated — see §4.6) | Many elderly users already use WhatsApp daily; voice notes and photos are natural there | SMS: costs money per message, no photos/buttons. IVR calls: paid (Twilio etc. forbidden by our free-only rule). Telegram: free, but far fewer elderly Indian users and doesn't count as "WhatsApp/SMS". Unofficial WhatsApp-Web libraries: break WhatsApp's terms |
 | Framework | **Next.js (App Router, TypeScript)** | One codebase for UI + API, deploys free on Vercel, server-only code keeps keys safe | Separate React + Express/FastAPI: two deployments, more glue, CORS |
 | Hosting | **Vercel Hobby** | Free, git-push deploys, Mumbai region (`bom1`) close to users and DB | Render/Railway free tiers sleep (cold starts of 30 s+ would kill a live demo) |
 | Database | **Supabase (Postgres)** | Free, real SQL with constraints (unique keys make our scheduler idempotent), built-in file storage for photos | Firebase: NoSQL, harder to enforce uniqueness/joins. MongoDB Atlas: no file storage, weaker constraints |
@@ -218,7 +204,7 @@ Real problem raised by our own family: the chemist cuts a few tablets off a stri
 | AI output | **JSON schema + zod validation** | The AI must fill a form; anything off-shape is rejected → fallback | Free-text answers would need fragile parsing and could smuggle in advice |
 | AI temperature | **0** | Same photo → as close to the same reading as possible; we want transcription, not creativity | Higher temperature = more variation = less trust |
 | Speech-to-text | **Browser Web Speech API (`hi-IN`)**, Gemini as fallback | Free, fast, on-device on Android Chrome, understands Hinglish reasonably | Whisper: needs a server/GPU. Paid STT APIs: violate free-only rule |
-| Text-to-speech | **Browser `speechSynthesis`** | Free, offline, Google's Hindi voice ships with Android | Cloud TTS (Sarvam, Google): better voice but costs credits — planned only for WhatsApp voice notes (stretch) |
+| Text-to-speech | **Browser `speechSynthesis`** | Free, offline, Google's Hindi voice ships with Android | Cloud TTS: better voice but costs credits per sentence |
 | Notifications | **Web Push (VAPID)** | W3C standard, free, no third-party account | Firebase Cloud Messaging: extra SDK/account; SMS: paid |
 | Minute scheduler | **cron-job.org** (+ Vercel daily cron) | Free, every minute, sends our secret header | Vercel Hobby cron runs at most **once a day**. GitHub Actions cron: min 5 min and often delayed. Supabase pg_cron + pg_net: possible, but harder to debug in 24 h |
 | Demo time | **Virtual clock per family** | Live demo never depends on the real time; runs the real code | Faking screenshots would score zero ("mock screens") |
@@ -263,7 +249,7 @@ Real problem raised by our own family: the chemist cuts a few tablets off a stri
 | Table | One row = | Key columns |
 |---|---|---|
 | `families` | one household | `code` (6 digits), `is_demo`, `virtual_now`, `fast_mode` |
-| `members` | a parent or caregiver | `role`, `display_name` (first name only), `language`, `whatsapp_number` (optional), `last_inbound_at` (24 h window), `slot_times` |
+| `members` | a parent or caregiver | `role`, `display_name` (first name only), `language`, `slot_times` |
 | `devices` | one logged-in phone | `token_hash` (SHA-256), `member_id` |
 | `push_subscriptions` | a browser that allowed notifications | `endpoint`, `keys` |
 | `prescriptions` | one uploaded prescription photo | `image_path`, `ai_output` (raw validated JSON), `status` |
@@ -271,7 +257,6 @@ Real problem raised by our own family: the chemist cuts a few tablets off a stri
 | `stock_items` | one physical strip/box | `expiry_date`, `expiry_raw_text`, `expiry_source`, `expiry_confidence`, `image_paths`, `thumb_path` |
 | `dose_events` | one dose at one time | `scheduled_at`, `status` (pending/taken/missed/not_taken), `notified_at`, `snooze_until`, `response_source`; **unique (medicine_id, scheduled_at)** |
 | `alerts` | one caregiver alert | `kind`, **unique (family_id, dedupe_key)** |
-| `wa_messages` | one WhatsApp message in/out | **unique `wa_message_id`** (dedupe Meta retries), delivery `status` |
 | `ai_logs` | one AI call | `kind`, `model`, `latency_ms`, `ok`, `confidence`, `error` — used for the eval, rate limiting and the latency numbers in the pitch |
 
 Security: RLS on, no policies → the database is unreachable from browsers. Only our server uses the secret key. Photos are in a **private** bucket and shown via 1-hour signed URLs.
@@ -279,15 +264,14 @@ Security: RLS on, no policies → the database is unreachable from browsers. Onl
 ---
 
 ## 7. Edge cases we handle
-Blurry/dark photo · not a prescription · multiple strips in one photo · date cut off · `MM/YY` vs `YY/MM` · MFG + shelf life only · expiry is today · expiry before MFG · several strips of the same medicine (use earliest-expiry first) · only expired strips left · SOS medicines (no reminders) · course ended · push denied · no Hindi TTS voice · no speech recognition (record audio → Gemini) · Gemini 429/down (manual everywhere) · offline (cached Today screen, outbox) · double cron call · Hindi prescription · "haan le li bhai" · WhatsApp window closed / template not approved · button tap for an already-answered dose · Meta retry · unknown WhatsApp number · voice note too long.
+Blurry/dark photo · not a prescription · multiple strips in one photo · date cut off · `MM/YY` vs `YY/MM` · MFG + shelf life only · expiry is today · expiry before MFG · several strips of the same medicine (use earliest-expiry first) · only expired strips left · SOS medicines (no reminders) · course ended · push denied · no Hindi TTS voice · no speech recognition (record audio → Gemini) · Gemini 429/down (manual everywhere) · offline (cached Today screen, outbox) · double cron call · Hindi prescription · "haan le li bhai" · response for an already-answered dose · same phone switching between parent and caregiver.
 
 ---
 
 ## 8. Real vs mocked (say this honestly)
 - **Real:** AI prescription and strip reading, expiry parsing, schedules, Web Push reminders, Hindi voice in/out, missed-dose alerts, offline queue, per-minute cron.
-- **Code complete but not live:** WhatsApp bot (Meta blocked our new Facebook account from creating a business account; tested only with simulated webhooks).
 - **Sample/synthetic:** all prescriptions (hand-written by us with fake names), the medicine catalogue (`is_sample_data: true`), the demo family.
-- **Limits:** WhatsApp not live (above); Web Push on iPhone needs the PWA installed; one parent per family; AI accuracy numbers come from our small eval set, not a clinical study.
+- **Limits:** Web Push on iPhone needs the PWA installed; one parent per family; AI accuracy numbers come from our small eval set, not a clinical study.
 
 ---
 

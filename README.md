@@ -25,7 +25,7 @@ Hack4Hack · Code Clash 2026 · Round 2 — *AI for Bharat*
 - ⚠️ **Missed-dose alert** to the caregiver (push + dashboard) after 30 min.
 - 🔴 **Expiry warnings** 30 days ahead and on expiry, with **sourced** text (US FDA) — never AI-written medical advice.
 - 🏪 **Check a strip** at the chemist (app camera; the answer is spoken in Hindi).
-- 📤 **Sharing via WhatsApp** without any API: the caregiver sends the parent's one-tap join link through the phone's share sheet / `wa.me` click-to-chat.
+- 📤 **One-tap join link:** the caregiver sends the parent's join link through the phone's own share sheet (any chat app); the parent taps their name once — no password.
 - ✂️ **Cut strips** (chemists often sell a few tablets cut from a strip, so the EXP print is missing): the app never guesses. It offers (1) 🧾 **photo of the chemist's bill** — Indian pharmacy bills usually print batch + expiry per item; AI reads the rows, our parser decodes each date; (2) 🔗 **same-batch match** — the batch number is printed repeatedly on the foil, and one batch has one expiry, so if another strip of that batch is in the box we suggest its date; (3) box photo; (4) ❓ **"don't know"** — saved as *date unknown*, never shown as OK, with a "📅 add date later" button.
 - 🔳 **QR on the pack:** if the strip/box has a QR code (GS1 `(17)` expiry / `(10)` batch, a URL with `exp=`/`batch=`, or text with "EXP"), it is decoded **on the phone** (jsQR, no AI) and cross-checked against the AI's reading — if they disagree, the app says so and asks the human to look.
 - 📊 **Weekly summary:** 7-day grid on the caregiver dashboard + a Sunday alert, e.g. "इस हफ्ते रामेश्वर जी ने 10/12 खुराक लीं। 2 छूटीं: शनि सुबह, सोम रात।" (template text, not AI).
@@ -58,12 +58,11 @@ Hindi-first UI and voice (Hinglish accepted everywhere) · works on Slow 3G (pho
 
 ## What is real and what is mocked
 - **Real:** Gemini prescription & strip reading, expiry parsing, schedules, Web Push reminders, Hindi voice in/out, missed-dose alerts, offline queue, per-minute scheduler.
-- **WhatsApp bot — code complete, not live.** `lib/waBot.ts` + `/api/whatsapp/webhook` (signature check, JOIN linking, reminders with strip photo + buttons, 24-hour-window/template logic, voice-note and photo handling). It is tested only with **simulated, signed Meta webhooks** (`scripts/wa-sim.mjs`). We could not activate it: Meta refused to let our (new) Facebook account create the business account the free WhatsApp Cloud API test number requires. We chose to say so rather than use unofficial WhatsApp-Web automation, which breaks WhatsApp's terms.
 - **Sample / synthetic:** all prescriptions (hand-written by us with fake names), medicine catalogue (`data/medicineCatalog.json`, `is_sample_data: true`), the demo family.
 - **No personal data:** first names only; no Aadhaar, bank details, OTPs.
 
 ## Tech (all free tiers)
-Next.js 16 (App Router, TypeScript) on Vercel Hobby · Supabase Free (Postgres + Storage) · Google Gemini API free tier (`@google/genai`, JSON-schema output) · zod · Web Push (VAPID, `web-push`) · Meta WhatsApp Cloud API (code complete, not activated) · cron-job.org (per-minute tick) + Vercel cron (daily) · Web Speech API + `speechSynthesis` · Fuse.js · Tailwind CSS · hand-written service worker + IndexedDB · Vitest.
+Next.js 16 (App Router, TypeScript) on Vercel Hobby · Supabase Free (Postgres + Storage) · Google Gemini API free tier (`@google/genai`, JSON-schema output) · zod · Web Push (VAPID, `web-push`) · cron-job.org (per-minute tick) + Vercel cron (daily) · Web Speech API + `speechSynthesis` · Fuse.js · Tailwind CSS · hand-written service worker + IndexedDB · Vitest.
 
 ## Data sources
 - **Indian medicine brand names** (≈2.5 lakh products → ≈1.8 lakh brands): [Indian Medicine Dataset](https://github.com/junioralive/Indian-Medicine-Dataset) by junioralive, **MIT licence**. Built into a brand index by `scripts/build-brands.py`, loaded into Postgres by `scripts/load-brands.ts` (`med_brands` + `pg_trgm`). Used only to *check* names — never to suggest doses.
@@ -84,7 +83,6 @@ npm run dev                  # http://localhost:3000
 ```
 
 ## Known limitations
-- WhatsApp is not live (see above). Even when activated, Meta's free test number reaches only 5 verified phones; production needs a verified business number and paid templates.
 - Web Push on iPhone works only when the PWA is installed to the home screen.
 - One parent per family.
 - Free-tier Gemini: rate limits apply (manual paths always work); free-tier data may be used by Google, so we use synthetic data only.

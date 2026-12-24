@@ -1,7 +1,6 @@
 import { handle, requireMember } from "@/lib/auth";
 import { familyMembers, getFamily } from "@/lib/doses";
 import { db } from "@/lib/supabase";
-import { waMeLink } from "@/lib/whatsapp";
 
 /** Who am I + my family (members without secrets). */
 export const GET = handle(async (req: Request) => {
@@ -18,10 +17,8 @@ export const GET = handle(async (req: Request) => {
       display_name: m.display_name,
       language: m.language,
       slot_times: m.slot_times,
-      whatsapp_linked: Boolean(m.whatsapp_number),
       push_enabled: withPush.has(m.id),
     })),
-    wa_join_link: family.is_demo ? null : waMeLink(`JOIN ${family.code}`),
     vapid_public_key: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null,
   });
 });

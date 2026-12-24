@@ -114,7 +114,7 @@ export function ParentToday({ focusDoseId }: { focusDoseId?: string }) {
     );
     try {
       const r = await postOrQueue(`/api/dose/${doseId}/respond`, { status, source });
-      const text = status === "taken" ? (r.queued ? t("saved_offline") : t("recorded_thanks")) : status === "later" ? t("wa_snoozed") : t("wa_not_taken_ack");
+      const text = status === "taken" ? (r.queued ? t("saved_offline") : t("recorded_thanks")) : status === "later" ? t("snoozed") : t("not_taken_ack");
       setMsg({ kind: status === "taken" ? "ok" : "warn", text });
       speak(text.replace(/[✓✔]/g, ""), lang);
       if (!r.queued) setTimeout(load, 500);

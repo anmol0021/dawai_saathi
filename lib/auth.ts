@@ -10,8 +10,6 @@ export interface Member {
   role: "parent" | "caregiver";
   display_name: string;
   language: string;
-  whatsapp_number: string | null;
-  last_inbound_at: string | null;
   slot_times: Record<string, string>;
 }
 

@@ -19,8 +19,6 @@ create table if not exists members (
   role text not null check (role in ('parent','caregiver')),
   display_name text not null,                      -- first name only
   language text not null default 'hi',             -- hi | en (| ta | bn | mr stretch)
-  whatsapp_number text unique,                     -- E.164, optional; team demo phones only
-  last_inbound_at timestamptz,                     -- last WhatsApp message from member (24 h window)
   slot_times jsonb not null default '{"morning":"08:00","afternoon":"14:00","evening":"18:00","night":"21:00"}',
   created_at timestamptz not null default now()
 );
@@ -106,10 +104,9 @@ create table if not exists dose_events (
   snooze_until timestamptz,
   status text not null default 'pending' check (status in ('pending','taken','missed','not_taken','snoozed')),
   notified_at timestamptz,
-  wa_notified_at timestamptz,
   caregiver_alerted_at timestamptz,
   responded_at timestamptz,
-  response_source text check (response_source in ('button','voice','caregiver','whatsapp_button','whatsapp_voice','whatsapp_text')),
+  response_source text check (response_source in ('button','voice','caregiver')),
   unique (medicine_id, scheduled_at)
 );
 create index if not exists dose_status_idx on dose_events (status, scheduled_at);
@@ -125,17 +122,6 @@ create table if not exists alerts (
   unique (family_id, dedupe_key)
 );
 
-create table if not exists wa_messages (
-  id bigserial primary key,
-  member_id uuid references members(id) on delete set null,
-  direction text check (direction in ('in','out')),
-  wa_message_id text unique,
-  type text,
-  dose_event_id uuid references dose_events(id) on delete set null,
-  payload jsonb,
-  status text,
-  created_at timestamptz not null default now()
-);
 
 create table if not exists ai_logs (
   id bigserial primary key,
@@ -159,7 +145,6 @@ alter table medicines enable row level security;
 alter table stock_items enable row level security;
 alter table dose_events enable row level security;
 alter table alerts enable row level security;
-alter table wa_messages enable row level security;
 alter table ai_logs enable row level security;
 
 -- Newer Supabase projects don't auto-grant API roles on tables created via SQL.
@@ -202,3 +187,4 @@ grant all on med_brands to service_role;
 grant execute on function match_brands(text, int) to service_role;
 revoke all on med_brands from anon, authenticated;
 revoke execute on function match_brands(text, int) from anon, authenticated, public;
+

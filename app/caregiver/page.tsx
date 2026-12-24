@@ -12,10 +12,9 @@ interface Dashboard {
   now: string;
   slots: SlotView[];
   family: { is_demo: boolean; virtual_now: string | null; fast_mode: boolean; code: string | null };
-  parent: { id: string; name: string; whatsapp_linked: boolean; push_enabled: boolean } | null;
+  parent: { id: string; name: string; push_enabled: boolean } | null;
   adherence: { taken: number; total: number; percent: number | null; missed: { slot: string; scheduled_at: string }[] };
   alerts: { id: string; kind: string; payload: Record<string, unknown>; created_at: string }[];
-  wa_last: { status: string; created_at: string } | null;
   weekly: {
     text: string;
     taken: number;
@@ -72,7 +71,10 @@ function DashboardInner() {
     : `दवाई साथी से जुड़ें — दवा की याद के लिए। खोलें: ${joinUrl}  (कोड ${d.family.code})`;
   const share = async () => {
     if (navigator.share) await navigator.share({ text: shareText }).catch(() => {});
-    else window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, "_blank");
+    else {
+      await navigator.clipboard?.writeText(shareText).catch(() => {});
+      alert(en ? "Link copied — paste it in any chat app." : "लिंक कॉपी हो गया — किसी भी चैट में भेजें।");
+    }
   };
 
   return (
@@ -92,13 +94,13 @@ function DashboardInner() {
         </a>
       )}
 
-      {(params.get("welcome") || (d.parent && !d.parent.push_enabled && !d.parent.whatsapp_linked)) && joinUrl && (
+      {(params.get("welcome") || (d.parent && !d.parent.push_enabled)) && joinUrl && (
         <Card className="flex flex-col gap-3 !border-2 !border-brand">
           <h2 className="text-2xl font-bold">{en ? `Connect ${d.parent?.name}'s phone` : `${d.parent?.name} जी का फ़ोन जोड़ें`}</h2>
           <p className="text-lg">{en ? "Send this link to your parent. They tap it once — no password." : "यह लिंक माता/पिता को भेजें। एक बार दबाना है — कोई पासवर्ड नहीं।"}</p>
           <p className="rounded-2xl bg-brand-soft py-3 text-center text-4xl font-bold tracking-[0.3em] text-brand">{d.family.code}</p>
           <Btn size="lg" onClick={share}>
-            📤 {en ? "Share on WhatsApp" : "WhatsApp पर भेजें"}
+            📤 {en ? "Send the link" : "लिंक भेजें"}
           </Btn>
         </Card>
       )}
@@ -122,7 +124,7 @@ function DashboardInner() {
           <p className={`inline-flex items-center gap-1.5 text-base font-semibold ${d.parent?.push_enabled ? "text-ok" : "text-bad"}`}>
             <IconBell size={18} /> {d.parent?.push_enabled ? (en ? "Reminders on" : "याद चालू") : en ? "Reminders off" : "याद बंद"}
           </p>
-          <p className="text-sm text-muted">WhatsApp: {d.parent?.whatsapp_linked ? "✓" : en ? "not live" : "चालू नहीं"}</p>
+          <p className="text-sm text-muted">{d.parent?.push_enabled ? (en ? "Phone rings at dose time" : "दवा के समय फ़ोन बजेगा") : en ? "Ask them to tap 'Turn on reminders'" : "'याद दिलाना चालू करें' दबवाएँ"}</p>
         </Card>
       </div>
 

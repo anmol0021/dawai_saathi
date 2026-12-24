@@ -51,7 +51,6 @@ export async function scanFamilyExpiry(familyId: string, today: string): Promise
       if (
         await raiseAlert(familyId, "expiry_soon", `soon:${s.id}`, { stock_id: s.id, days_left, name: med.name }, (lang) => ({
           text: t(lang, "expiry_soon_alert", { med: medLabel(lang, med), days: days_left ?? 0 }),
-          template: { name: "expiry_alert", params: [medLabel(lang, med), lang === "hi" ? `${days_left} दिन में एक्सपायर होगी` : `expires in ${days_left} days`] },
         }))
       )
         n++;
@@ -59,7 +58,6 @@ export async function scanFamilyExpiry(familyId: string, today: string): Promise
       if (
         await raiseAlert(familyId, "expired", `expired:${s.id}`, { stock_id: s.id, name: med.name }, (lang) => ({
           text: t(lang, "expired_alert", { med: medLabel(lang, med) }),
-          template: { name: "expiry_alert", params: [medLabel(lang, med), lang === "hi" ? "एक्सपायर हो चुकी है" : "has expired"] },
         }))
       )
         n++;

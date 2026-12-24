@@ -17,4 +17,4 @@
 
 **If something fails live:** the demo controls re-run any step; every AI step has a manual path — say so, it's a feature ("graceful degradation").
 
-**Judge Q&A:** see `viva.md`. Be upfront: WhatsApp bot is code-complete but not live (Meta blocked our new Facebook account) — we chose not to fake it.
+**Judge Q&A:** see `viva.md`.

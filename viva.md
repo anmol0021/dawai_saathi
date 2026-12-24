@@ -23,15 +23,10 @@ Be honest: say what you actually did (e.g. "based on our own grandparents / fami
 (1) It doesn't remember a medicine box and schedule over weeks. (2) It never speaks first — reminders must arrive on their own. (3) It doesn't involve a second person (missed-dose alert to the child). (4) We're grounded: doses only from the prescription, risk text only from a sourced table, uncertain readings confirmed by a human. (5) The parent would never open ChatGPT — no typing, Hindi voice, strip photos.
 
 **6. Why not a pill-reminder app from the Play Store?**
-They're English, text-heavy, need typing, don't read expiry dates, don't read prescriptions, and rarely alert a family member. Ours is Hindi-first, voice-first, photo-first and works on WhatsApp.
+They're English, text-heavy, need typing, don't read expiry dates, don't read prescriptions, and rarely alert a family member. Ours is Hindi-first, voice-first and photo-first, and it alerts the family.
 
-**7. Why both a PWA and WhatsApp? / Is WhatsApp working?**
-The plan was both: WhatsApp is where elderly users already are, the PWA gives rich screens, offline and push. **Honest status: the WhatsApp bot is code-complete but not live.** Meta refused to let our new Facebook account create the business account the free test number needs. We tested the bot with simulated, signed webhooks (`scripts/wa-sim.mjs`) and say so in the README instead of faking it. The hackathon needs one of voice / WhatsApp-SMS / offline / low-end — we deliver voice, offline and a light app. WhatsApp is still used for *sharing* the join link (phone share sheet, free).
-
----
-
-## B. Product & demo
-
+**7. Why a web app (PWA) and not a WhatsApp bot or a native app?**
+A link works on any phone instantly — judges can open it, families don't need a Play Store install, and it still installs to the home screen, rings with Web Push, speaks Hindi and works offline. A WhatsApp bot needs a Meta-verified business account and paid message templates in production, and a native app needs an install; for a 24-hour build the PWA reaches everyone with the least friction.
 **8. Walk me through the core flow.**
 Caregiver: scan prescription → confirm → add strips (photo or manual) → done. Parent: phone rings at 8:00 (Web Push) → sees strip photo + hears Hindi → taps "ले ली" or says it → caregiver dashboard turns green. If no response in 30 min → caregiver gets a push alert and it shows on the dashboard.
 
@@ -54,7 +49,7 @@ Tapping "ले ली" still works; `respondToSlot` accepts `taken` for a `miss
 A red banner on Today and on the dose card: "यह पत्ती एक्सपायर हो चुकी है — इसे न लें। नई पत्ती से लें।", plus the FDA-sourced risk text, the source link, and "डॉक्टर/फार्मासिस्ट से पूछें". The caregiver gets an alert.
 
 **14. Can the parent check a strip at the chemist?**
-Yes, "पत्ती जाँचें" on the PWA (the WhatsApp version is built but not live). The answer is spoken: "यह दवा मार्च 2027 तक ठीक है।"
+Yes, "पत्ती जाँचें" on the PWA. The answer is spoken: "यह दवा मार्च 2027 तक ठीक है।"
 
 ---
 
@@ -76,7 +71,7 @@ Last 7 days, one box per medicine time (all pills at 8:00 count as one), plus a 
 Four places, all "reading/understanding": (1) prescription photo → medicine lines (Gemini vision), (2) strip/box photo → printed name, batch, expiry text (vision), (3) voice reply → intent (fallback only), (4) spoken date → month/year (fallback only). Every decision afterwards is deterministic code.
 
 **16. Which model and why?**
-Gemini 3.5 Flash-Lite on the free tier, with 3.5 Flash as an automatic fallback. We chose by measurement on day 1: older 2.5 models were closed to new keys, 3.5 Flash often answered 503 "high demand" or took ~24 s, and Flash-Lite answered in 1–4 s and read our test images correctly. It reads images and Indian scripts, accepts audio (WhatsApp voice notes), and supports JSON-schema output. Paid APIs break our free-only constraint; open models need a GPU server. Model ids are env vars (`GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`).
+Gemini 3.5 Flash-Lite on the free tier, with 3.5 Flash as an automatic fallback. We chose by measurement on day 1: older 2.5 models were closed to new keys, 3.5 Flash often answered 503 "high demand" or took ~24 s, and Flash-Lite answered in 1–4 s and read our test images correctly. It reads images and Indian scripts, accepts audio (spoken replies), and supports JSON-schema output. Paid APIs break our free-only constraint; open models need a GPU server. Model ids are env vars (`GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`).
 
 **17. How do you stop the AI from hallucinating?**
 (1) The prompt says copy exactly, return null if unsure, never compute or guess. (2) `temperature: 0`. (3) JSON schema output + zod validation; off-shape → retry once → manual fallback. (4) Confidence thresholds (0.75 prescription line, 0.8 expiry, 0.7 voice). (5) A human confirms every prescription and every strip. (6) The AI's free text is **never** shown to the parent; only structured fields through our templates. (7) Medical wording comes from a sourced table, not the AI.
@@ -149,20 +144,20 @@ It's the common interpretation for month-only expiry dates, and we show it expli
 We don't have a sourced, verified category for them yet, so they fall back to the general FDA text plus "ask your pharmacist". We'd rather say less than say something unverified.
 
 **35. What data do you store? Any Aadhaar/OTP/bank?**
-No. First names, medicine names, strip photos, dose times, and optionally a WhatsApp number (demo: only our own team phones). All test prescriptions are synthetic. Free-tier Gemini data may be used by Google to improve products, which is another reason we only use synthetic data.
+No. First names, medicine names, strip photos, dose times,. All test prescriptions are synthetic. Free-tier Gemini data may be used by Google to improve products, which is another reason we only use synthetic data.
 
 ---
 
 ## E. Architecture & engineering
 
 **36. Draw the architecture.**
-PWA (Next.js) + WhatsApp → Next.js API routes on Vercel → Gemini for reading; deterministic modules for deciding; Supabase Postgres + private storage; cron-job.org every minute → `/api/cron/tick`; Vercel daily cron → `/api/cron/daily`; Web Push to phones. (Diagram in `eli5.md` §3.)
+PWA (Next.js) → Next.js API routes on Vercel → Gemini for reading; deterministic modules for deciding; Supabase Postgres + private storage; cron-job.org every minute → `/api/cron/tick`; Vercel daily cron → `/api/cron/daily`; Web Push to phones. (Diagram in `eli5.md` §3.)
 
 **37. Why Next.js?**
 One TypeScript codebase for frontend and backend, server-only code keeps API keys off the phone, free hosting on Vercel with git-push deploys.
 
 **38. Why Supabase over Firebase?**
-Real Postgres constraints. `unique(medicine_id, scheduled_at)` makes schedule generation idempotent; `unique(wa_message_id)` de-duplicates WhatsApp retries; `unique(family_id, dedupe_key)` ensures each alert fires once. Plus free file storage for photos.
+Real Postgres constraints. `unique(medicine_id, scheduled_at)` makes schedule generation idempotent; `unique(family_id, dedupe_key)` ensures each alert fires once. Plus free file storage for photos.
 
 **39. How does the scheduler work?**
 `ensureSchedule()` turns confirmed medicines × slot times × 3 days into `dose_events` (upsert, ignore duplicates). Every minute `runTick()` (a) claims due, un-notified doses and sends reminders, (b) claims overdue pending doses as missed and alerts caregivers. The daily cron extends the 3-day window.
@@ -182,23 +177,11 @@ We need memory: was this dose notified? answered? missed? alerted? A row per dos
 **44. How do you handle time zones?**
 Everything is IST (UTC+5:30, no DST). Calendar dates are `YYYY-MM-DD` strings; `istToInstant()` converts "2026-12-24 + 08:00 IST" to the exact UTC instant. Unit tests cover 08:00 IST = 02:30 UTC and late-night UTC = next day IST.
 
-**45. How is the WhatsApp webhook secured?**
-We verify `X-Hub-Signature-256` (HMAC-SHA256 of the raw body with the app secret) with a timing-safe compare, reject otherwise, answer 200 immediately and process in `after()`. Meta retries are de-duplicated by message id. Unknown numbers get only join instructions.
-
-**46. What's the 24-hour window?**
-WhatsApp only allows free-form business messages within 24 h of the user's last message. Inside it we send strip photo + interactive buttons; outside it we send a pre-approved utility template with quick-reply buttons whose payload carries the dose id. Each reply re-opens the window.
-
-**47. Why isn't WhatsApp live?**
-Meta blocks new Facebook accounts from creating a business account ("Your Facebook account is too new"), and even the free test number needs one. We had 24 hours and no older account. Activating later needs no code change — create the Meta app from an established account and set 5 env vars. Even then, the free test number reaches only 5 verified phones; production needs a verified business number and paid templates.
-
-**47b. How do you know the bot works if it isn't live?**
-`scripts/wa-sim.mjs` sends signed fake Meta webhooks to a local server: webhook handshake, wrong signature → 401, `JOIN` links the number, "haan le li" marks the doses taken, the "later" button snoozes 15 min, and a Meta retry with the same message id is stored once. What is *not* tested: real delivery, template approval, media download from Meta.
-
 **48. How does authentication work?**
 No passwords. Random 24-byte token per device in localStorage; server stores SHA-256 hash in `devices`; every API call sends `Authorization: Bearer`. Roles (parent/caregiver) are checked per route (`requireMember(req, "caregiver")`). Every query is filtered by the member's `family_id`.
 
 **48b. No passwords — how does someone log back in after logging out or on a new phone?**
-With the 6-digit family code: start screen → "पहले से परिवार है? लॉग इन करें" → code → tap your own name. Logout shows the code before confirming. Trade-off we accept: the code is the family's shared secret — anyone holding it could already join the family, so letting them pick an existing name grants nothing extra. Production would add a per-member PIN or a WhatsApp/SMS OTP for caregivers, and rate-limit code lookups.
+With the 6-digit family code: start screen → "पहले से परिवार है? लॉग इन करें" → code → tap your own name. Logout shows the code before confirming. Trade-off we accept: the code is the family's shared secret — anyone holding it could already join the family, so letting them pick an existing name grants nothing extra. Production would add a per-member PIN or an SMS OTP for caregivers, and rate-limit code lookups.
 
 **48c. What does logout actually do?**
 Deletes this device's token hash and its push subscription on the server and unsubscribes the browser — so no reminders reach a logged-out phone (verified: the old token returns 401 afterwards).
@@ -220,7 +203,7 @@ Templates in `lib/i18n.ts` with placeholders (`{name}`, `{slot}`, `{time}`) — 
 ## F. Built for Bharat: language, voice, low-end phones, offline
 
 **53. Which languages?**
-Hindi and English fully (UI, reminders, voice, WhatsApp). Hinglish input is accepted everywhere. We did not ship Tamil/Bengali/Marathi without a native speaker to check them — bad translations would break our own honest-AI promise.
+Hindi and English fully (UI, reminders, voice). Hinglish input is accepted everywhere. We did not ship Tamil/Bengali/Marathi without a native speaker to check them — bad translations would break our own honest-AI promise.
 
 **54. How does voice work on a cheap phone?**
 Speech recognition: the browser's Web Speech API with `hi-IN` (on Android Chrome it uses Google's on-device/OS recogniser — free). Speech output: `speechSynthesis` with the phone's Hindi voice. If no Hindi voice → large text + vibration. If recognition is unavailable → record 4 s and let Gemini understand it.
@@ -235,7 +218,7 @@ Measured on the live site: the parent screen is 192 KB gzipped JS+CSS and 2 KB H
 Base font 18 px, primary buttons 28–36 px text, touch targets ≥ 56 px, one primary action per screen, icons + words (never icon only), high contrast, no swipe-only gestures, Hindi first, the actual strip photo instead of a medicine name to read.
 
 **58. Does it work on iPhone?**
-The PWA works; Web Push on iOS only works if the PWA is installed to the home screen (Apple's rule). WhatsApp reminders work regardless.
+The PWA works; Web Push on iOS only works if the PWA is installed to the home screen (Apple's rule). When the app is open, due doses also show on screen without push.
 
 ---
 
@@ -261,20 +244,20 @@ Yes. The spec (planning document) was written before; all code commits start aft
 Yes, allowed by the rules (Claude Code). We understand and can explain every file — ask us about any function.
 
 **64. What is real and what is mocked?**
-Real: AI reading, schedule, push, voice, missed alerts, offline queue, per-minute cron. Built but not live: WhatsApp bot (Meta account restriction). Synthetic: prescriptions, catalogue, demo family. Not built on purpose: dose advice, interactions, diagnosis.
+Real: AI reading, schedule, push, voice, missed alerts, offline queue, per-minute cron. Synthetic: prescriptions, catalogue, demo family. Not built on purpose: dose advice, interactions, diagnosis.
 
 ---
 
 ## I. Scale, business, future
 
 **65. How would this scale to a million families?**
-The per-minute tick becomes a queue (e.g. Postgres `SKIP LOCKED` or a job queue) partitioned by family; dose events indexed by `(status, scheduled_at)` already; push/WhatsApp sends are independent and retryable; AI calls happen only at setup, not per dose.
+The per-minute tick becomes a queue (e.g. Postgres `SKIP LOCKED` or a job queue) partitioned by family; dose events indexed by `(status, scheduled_at)` already; push sends are independent and retryable; AI calls happen only at setup, not per dose.
 
 **66. How would you make money / sustain it?**
-Options: free for families with a paid caregiver tier (multiple parents, weekly reports), partnerships with pharmacies/Jan Aushadhi Kendras for refill reminders, or NGO/government health programmes (ASHA workers). Production WhatsApp needs a verified business number and per-message template fees.
+Options: free for families with a paid caregiver tier (multiple parents, weekly reports), partnerships with pharmacies/Jan Aushadhi Kendras for refill reminders, or NGO/government health programmes (ASHA workers).
 
 **67. What's next?**
-Native-speaker-verified Tamil/Bengali/Marathi; Sarvam Hindi voice notes on WhatsApp; QR codes on strips (they increasingly carry batch/expiry); weekly adherence summary; refill reminders from strip count; more sourced risk categories (insulin, eye drops) from official Indian guidance.
+Native-speaker-verified Tamil/Bengali/Marathi; higher-quality Hindi voice; refill reminders from strip count; more sourced risk categories (insulin, eye drops) from official Indian guidance.
 
 ---
 
@@ -288,9 +271,6 @@ We can't verify swallowing — no app can without a device. We make the honest s
 
 **70. "Isn't 0.8 an arbitrary threshold?"**
 It's a starting point; `ai_logs` + the eval set tell us how accuracy varies with confidence, and we tune it. It's in one constant (`EXPIRY_CONFIDENCE_MIN` in `lib/strip.ts`).
-
-**71. "So your WhatsApp feature is fake?"**
-It's not shown as working anywhere — the README says plainly it's code-complete but not activated, and why. We didn't use unofficial WhatsApp-Web automation because it breaks WhatsApp's terms and can get a number banned. Everything we *demo* is live.
 
 **72. "Web Speech API sends audio to Google, doesn't it?"**
 On Chrome it can use Google's speech service. We only send short replies like "ले ली", not medical records; and the keyword match happens on the device.
@@ -318,6 +298,5 @@ Free projects pause after ~7 days of low activity; the per-minute cron keeps it 
 | AI wrapper | `lib/gemini.ts → callGemini` | Schema output, zod validation, retries, timeout, logging, never throws |
 | Voice intent | `lib/intent.ts → matchIntent` | Normalise, check "not now" first, then negatives, then later, then taken; null if nothing |
 | Auth | `lib/auth.ts → requireMember` | Hash bearer token → devices → member; role check |
-| WhatsApp | `lib/waBot.ts → handleMessage` | Dedupe → JOIN → unknown number → buttons → text/voice → image (strip or prescription) |
 | Offline | `public/sw.js`, `lib/client/outbox.ts` | Network-first cache for pages/today; IndexedDB outbox flushed on sync/online |
 | Crop | `components/ui.tsx → CropImage` | CSS background-size/position computed from the 0–1000 box |

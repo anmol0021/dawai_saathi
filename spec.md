@@ -9,17 +9,17 @@
 
 ## 0. TL;DR for the agent
 
-Build a **mobile-first PWA (installable web app)** plus a **WhatsApp bot** (Next.js on Vercel Hobby + Supabase Free + Gemini API free tier + Meta WhatsApp Cloud API free test number) that:
+Build a **mobile-first PWA (installable web app)** (Next.js on Vercel Hobby + Supabase Free + Gemini API free tier + Web Push) that:
 
 1. Lets a **caregiver** (son/daughter) photograph a **prescription** → AI extracts medicines and the doctor's dosage pattern → caregiver confirms → app creates a **dose schedule**.
 2. Lets the caregiver add each **medicine strip/bottle** at home, with **two ways to get the expiry date**:
    - **Option A — Photo:** AI reads the expiry date (and name/batch) directly from a photo of the strip.
    - **Option B — Manual:** caregiver picks month/year on a big picker, types it, or **speaks** it ("March 2027" / "मार्च सत्ताईस").
    - If Option A fails or is low-confidence, the app **automatically falls back** to Option B.
-3. Sends the **parent** a **Hindi reminder on WhatsApp** (text + photo of the actual strip + voice note + reply buttons) **and** as a Web Push notification in the PWA, so a non-reader can recognise the medicine.
-4. Parent marks dose taken (**WhatsApp button**, **WhatsApp voice note "ले ली"**, or the PWA button/mic). If not confirmed within a window → **caregiver gets an alert on WhatsApp and Web Push**.
+3. Sends the **parent** a **Hindi reminder** as a Web Push notification that opens a screen with the photo of the actual strip, Hindi text, spoken Hindi and big buttons, so a non-reader can recognise the medicine.
+4. Parent marks dose taken (**button** or by **saying "ले ली"**). If not confirmed within a window → **caregiver gets a Web Push alert**.
 5. Warns **before** a medicine expires and **blocks** use after expiry with an **honest, sourced, pre-written** risk message — never AI-generated medical advice.
-6. Includes a **"Check a strip"** quick flow — in the PWA camera **or by sending a strip photo to the WhatsApp bot** (e.g. at the chemist before buying).
+6. Includes a **"Check a strip"** quick flow in the PWA camera (e.g. at the chemist before buying).
 7. Includes **demo controls** ("Simulate 8:00 AM", fast missed-dose window) so the live demo never depends on the real clock.
 
 **Golden rule:** the AI only **reads and understands** (photos, speech). **Deterministic code makes every decision** (schedules, date maths, expiry status, which warning to show). All user-facing medical text comes from templates and a curated table, never from the LLM.
@@ -52,11 +52,11 @@ Build a **mobile-first PWA (installable web app)** plus a **WhatsApp bot** (Next
 | Clear user & problem, one sentence at top of README | Section 1 sentence |
 | Working product with live demo link | Deployed on Vercel Hobby; judges open the URL; demo family pre-seeded |
 | AI at the core | Vision AI reads handwritten prescriptions & strip expiry dates; speech AI understands Hindi/Hinglish replies |
-| ≥1 Indian language besides English | Hindi + English, plus Tamil, Bengali, Marathi (Phase 2), in UI, voice and WhatsApp |
-| ≥1 of voice / WhatsApp-SMS / slow-connection-offline / low-end phone | **All four:** voice input+output, **works on WhatsApp**, offline-capable PWA, lightweight for low-end phones |
+| ≥1 Indian language besides English | Hindi + English, plus Tamil, Bengali, Marathi (Phase 2), in UI and voice |
+| ≥1 of voice / WhatsApp-SMS / slow-connection-offline / low-end phone | **Three:** voice input+output, offline-capable PWA, lightweight for low-end phones |
 | Honest AI | Source shown for every fact (prescription photo crop, strip photo crop, risk table citation); "मुझे पक्का नहीं पता" when unsure; never invents doses |
 | Built in 24 hours | All code written in the window; commit early and often |
-| No real Aadhaar/bank/OTP | We collect only a first name, a family code, and (optionally) a WhatsApp number — in the demo, only the team's own test phones. All test prescriptions are synthetic |
+| No real Aadhaar/bank/OTP | We collect only a first name, a family code.  All test prescriptions are synthetic |
 
 ### Judging criteria mapping
 | Criterion (weight) | What we show |
@@ -74,26 +74,24 @@ Build a **mobile-first PWA (installable web app)** plus a **WhatsApp bot** (Next
 Everything below is **in scope for this hackathon. Nothing is deferred.** Build in phase order so a working end-to-end product exists early. Phase 2 is required, not optional.
 
 ### Phase 1 (core: must work end to end first, target ~20:00)
-- F1 Family setup (caregiver creates family, parent joins with a code/link, WhatsApp numbers linked)
+- F1 Family setup (caregiver creates family, parent joins with a code/link)
 - F2 Prescription photo → AI extraction → caregiver confirmation → schedule
 - F3 Medicine strip intake with **Option A (photo AI)** and **Option B (manual: picker / type / voice)**
 - F4 Medicine box (inventory) with expiry status
-- F5 Dose reminders to parent (WhatsApp + Web Push + in-app Hindi TTS + strip photo)
-- F6 Parent response (WhatsApp button / voice note / text, or PWA button / mic) → dose log
-- F7 Missed-dose alert to caregiver (WhatsApp + Web Push)
+- F5 Dose reminders to parent (Web Push + in-app Hindi TTS + strip photo)
+- F6 Parent response (PWA button / mic) → dose log
+- F7 Missed-dose alert to caregiver (Web Push)
 - F8 Expiry warnings (30 days before, on/after expiry) with curated risk text
-- F9 "Check a strip" quick flow (PWA camera and WhatsApp photo)
+- F9 "Check a strip" quick flow (PWA camera)
 - F10 Demo controls (simulate time, fast mode, reset demo data)
 - F11 Hindi + English UI
-- F12 WhatsApp bot (see F12 in §6)
 
 ### Phase 2 (required: build right after Phase 1 works, target ~03:00)
-- S1 Additional languages: Tamil, Bengali, Marathi (UI strings, reminder templates, TTS voice, WhatsApp messages)
+- S1 Additional languages: Tamil, Bengali, Marathi (UI strings, reminder templates, TTS voice)
 - S2 Jan Aushadhi generic alternative + price from a **sample** list (clearly marked "sample data")
 - S3 Decode the QR code on the strip locally (jsQR) and use any expiry/batch it contains
 - S4 "Use this strip first" when several strips of the same medicine exist (earliest expiry first)
-- S5 Weekly adherence summary for caregiver (PWA dashboard + Sunday WhatsApp message)
-- S6 Higher-quality Hindi TTS via Sarvam AI **using only free signup credits** (no top-up), used for WhatsApp voice notes
+- S5 Weekly adherence summary for caregiver (PWA dashboard + Sunday push)
 
 ### Deliberately not built: safety decisions, not future work (say this in README and pitch)
 - Recommending, changing, or calculating any dose
@@ -112,16 +110,15 @@ Everything below is **in scope for this hackathon. Nothing is deferred.** Build 
 | Vision + audio AI | **Google Gemini API, free tier** (key from Google AI Studio, no billing account) | Free tier has lower rate limits, and **free-tier data may be used by Google to improve products, so use synthetic data only**. Put the model name in env `GEMINI_MODEL`. Pick the current free-tier Flash / Flash-Lite model listed in AI Studio. Handle 429 with backoff and a manual fallback |
 | Minute-level scheduler | **cron-job.org** (free) hitting `/api/cron/tick` every minute with a secret header | Backup: GitHub Actions `schedule` (free on public repos, min 5 min, may be delayed). Demo never depends on it (demo controls) |
 | Push notifications | **Web Push** (W3C standard, VAPID keys via `web-push` npm package) | Free, no third-party account. Works on Android Chrome. iOS only if PWA is installed to the home screen |
-| WhatsApp | **Meta WhatsApp Cloud API: free test business number** (Meta for Developers app, no payment method needed) | Free messages to **up to 5 verified recipient numbers**, enough for the team's demo phones. Each recipient verifies once with a code. The temporary access token expires in about 24 h, so create a **System User permanent token** (free) in Meta Business settings. Free-form messages work only inside the 24-hour window after the user last messaged. Outside it, an **approved template** is needed (submit templates in hour 1). **Do not register a real/production number**: production messages are billed |
 | Speech-to-text (STT) | 1) **Browser Web Speech API** (`hi-IN`), free, on device/Chrome. 2) Fallback: record audio → **Gemini** transcription (free tier) | Web Speech API is not available in every browser; feature-detect |
-| Text-to-speech (TTS) | PWA: **browser `speechSynthesis`** with a `hi-IN` voice (Google TTS on Android has Hindi). WhatsApp voice notes: **Sarvam TTS using only free signup credits**, generated once per unique sentence and cached in Supabase Storage | No Hindi browser voice → large text + vibration. Sarvam credits used up or audio conversion fails → WhatsApp sends text + photo only (never blocks) |
+| Text-to-speech (TTS) | PWA: **browser `speechSynthesis`** with a `hi-IN` voice (Google TTS on Android has Hindi) | No Hindi browser voice → large text + vibration |
 | Fuzzy matching | **Fuse.js** (client/server, free) | Match AI-read medicine names to a sample catalogue |
 | Validation | **zod** | Validate every AI JSON response |
 | Styling | **Tailwind CSS** | Keep the JS bundle small; no heavy component libraries |
 | Image compression | Browser canvas (or `browser-image-compression` npm) | Resize to ≤1280px long edge, JPEG q≈0.7, target ≤250 KB |
 | Repo | Public GitHub repo | Required by hackathon |
 
-**Forbidden:** Twilio, paid Vercel/Supabase plans, any API that needs a credit card to start, any paid top-up of free credits, registering a production WhatsApp number.
+**Forbidden:** Twilio, paid Vercel/Supabase plans, any API that needs a credit card to start, any paid top-up of free credits.
 
 ---
 
@@ -153,7 +150,6 @@ Everything below is **in scope for this hackathon. Nothing is deferred.** Build 
          └────────────────┘
 ```
 
-**WhatsApp path:** parent/caregiver WhatsApp ⇄ Meta Cloud API (free test number) ⇄ `POST /api/whatsapp/webhook` (Vercel) → the same deterministic modules + Gemini → replies via the Graph API `/{phone_number_id}/messages`. Reminders and alerts are sent from `/api/cron/tick` through `lib/whatsapp.ts`, in parallel with Web Push.
 
 ### Core principle: "AI reads, code decides"
 | Step | AI does | Code does |
@@ -171,10 +167,9 @@ Everything below is **in scope for this hackathon. Nothing is deferred.** Build 
 - Landing screen: **language picker first** (हिंदी / English, big buttons), then role:
   - "मैं अपने माता-पिता के लिए सेट कर रहा/रही हूँ" (Caregiver)
   - "मुझे दवा की याद चाहिए" (Parent)
-- Caregiver creates a family → gets a **6-digit family code** and a **join link + QR** (`/join/{code}`). Can share via the **Web Share API** (shows WhatsApp etc. for free) or a `https://wa.me/?text=...` link (free click-to-chat, no API).
+- Caregiver creates a family → gets a **6-digit family code** and a **join link + QR** (`/join/{code}`). Can share via the phone's **Web Share API** (any chat app, free) or copy the link.
 - Caregiver enters parent's first name, language, and **dose slot times** (defaults: सुबह 08:00, दोपहर 14:00, रात 21:00). Timezone fixed to `Asia/Kolkata`.
 - Parent opens join link → enters/sees code → taps "Allow notifications" (with a Hindi explainer screen before the browser prompt).
-- **WhatsApp linking:** each member can enter their WhatsApp number (E.164, e.g. +9198xxxxxxxx). The app then shows a **"WhatsApp पर जोड़ें"** button linking to `https://wa.me/<WHATSAPP_BOT_NUMBER>?text=JOIN%20<code>`. When the bot receives `JOIN <code>` from that number, it links the number to the member and replies with a Hindi welcome. The number must also be on the Meta test recipient list (§4). The team adds its demo phones in hour 1.
 - **No passwords.** Each device stores `{member_id, device_token}` in localStorage. The server validates the token on every request.
 - **Demo family pre-seeded** (see §13) so judges can try instantly via README test links.
 
@@ -260,7 +255,6 @@ If a QR code is detected in the photo (jsQR, client-side, free), decode it. If i
   1. Finds `dose_events` with `scheduled_at <= now`, `status = 'pending'`, `notified_at IS NULL` → sends Web Push to the parent's subscriptions → sets `notified_at`.
   2. Finds `status = 'pending'` and `now > scheduled_at + MISSED_WINDOW` (default 30 min, demo fast-mode 1 min) → sets `status = 'missed'` → triggers F7.
   3. Is idempotent (safe if called twice).
-  4. For each due dose, also sends the **WhatsApp reminder** (F12) to the parent's linked number. Web Push and WhatsApp are independent: if one fails, the other still goes.
 - **Push payload** (Hindi): title "दवा का समय 💊", body "सुबह 8 बजे: मेटफॉर्मिन 500 — 1 गोली, खाने के बाद". `data.url = /parent/dose/{id}`.
 - Tapping the notification opens the **dose screen**:
   - big **strip photo(s)** for each medicine due in that slot,
@@ -281,7 +275,7 @@ If a QR code is detected in the photo (jsQR, client-side, free), decode it. If i
 - **Offline:** the response is queued in IndexedDB and synced by the service worker when back online. The UI shows "✓ सेव हो गया (इंटरनेट आने पर भेज देंगे)".
 
 ### F7. Missed-dose alert (caregiver)
-- When a dose becomes `missed` → **WhatsApp message to the caregiver's linked number** and Web Push to all caregiver subscriptions: "⚠️ पापा ने सुबह 8 बजे की दवा (मेटफॉर्मिन) अभी तक नहीं ली है।" + button "Call Papa" (`tel:` link with the number the caregiver optionally saved locally. Never stored server-side).
+- When a dose becomes `missed` → Web Push to all caregiver subscriptions: "⚠️ पापा ने सुबह 8 बजे की दवा (मेटफॉर्मिन) अभी तक नहीं ली है।" + button "Call Papa" (`tel:` link with the number the caregiver optionally saved locally. Never stored server-side).
 - Caregiver dashboard: today's timeline (taken ✓ / missed ✗ / pending …), last 7 days adherence %.
 
 ### F8. Expiry warnings
@@ -295,7 +289,6 @@ If a QR code is detected in the photo (jsQR, client-side, free), decode it. If i
 - Same pipeline as Option A, but nothing saved unless the user taps "डिब्बे में जोड़ें".
 - Result is **spoken** in Hindi: "यह दवा मार्च 2027 तक ठीक है।" / "यह दवा दो महीने पहले एक्सपायर हो चुकी है। इसे न लें।" / "तारीख साफ़ नहीं दिखी। दुकानदार से पूछें या खुद पढ़ें।"
 - Use case for pitch: parent at the chemist, checking before buying.
-- **WhatsApp version:** the user sends a strip photo to the bot → same pipeline → reply with text + voice note (see F12).
 
 ### F10. Demo controls (caregiver → "Demo" tab, also `/demo`)
 - **Simulate time:** buttons "08:00", "14:00", "21:00", "+31 min". Calls `/api/demo/simulate {virtual_now}`, which runs the same tick logic with a virtual clock for the demo family only.
@@ -308,49 +301,6 @@ If a QR code is detected in the photo (jsQR, client-side, free), decode it. If i
 - Reminder/alert sentences are **templates** with placeholders, never LLM-generated.
 - Accept **mixed Hindi–English** in all voice and text input.
 - TTS voice chosen by `speechSynthesis.getVoices()` matching the language (`hi-IN`, then any `hi`). If none → large text + vibration.
-
-### F12. WhatsApp bot (Meta Cloud API, free test number)
-
-**Setup (hour 1, Track C):**
-1. Create a Meta for Developers app (type: Business) → add the WhatsApp product. Meta creates a **test business phone number** and a test WhatsApp Business Account. No payment method is needed.
-2. Note the **phone number ID** and WABA ID from *WhatsApp → API Setup*.
-3. Add the team's demo phones (parent phone, caregiver phone, 1–3 spare, max 5) to the recipient list. Each one verifies with a code and taps "Allow" on the first message.
-4. Create a **System User permanent access token** (the temporary one expires in about 24 h).
-5. Set the webhook URL `https://<app>/api/whatsapp/webhook` with `WHATSAPP_VERIFY_TOKEN` and subscribe to the `messages` field.
-6. **Submit message templates for approval immediately** (approval can take a while):
-   - `dose_reminder_hi` (utility): "{{1}} जी, {{2}} की दवा का समय हो गया है: {{3}}। दवा लेने के बाद नीचे बटन दबाएँ।" with quick-reply buttons "ले ली ✓" and "बाद में".
-   - `missed_dose_alert_hi` (utility): "{{1}} ने {{2}} की दवा ({{3}}) अभी तक नहीं ली है।"
-   - `expiry_alert_hi` (utility): "{{1}} की पत्ती {{2}}। कृपया ऐप में देखें।"
-   - English versions (`*_en`). Phase 2: `*_ta`, `*_bn`, `*_mr`.
-
-**24-hour window logic (`lib/whatsapp.ts`):** store `last_inbound_at` per member (every incoming message updates it).
-- If `now − last_inbound_at < 24 h` → send **free-form messages**: an image message (strip photo via a short-lived signed URL) with a Hindi caption, an **interactive reply-button message** ("ले ली ✓" / "बाद में" / "नहीं ली"), and a voice note when available (S6).
-- Otherwise → send the **approved template** with quick-reply buttons. If templates aren't approved yet → skip WhatsApp for that event, rely on Web Push, and log it.
-- Every parent reply reopens the window, so normal daily use keeps it open. The welcome flow (`JOIN <code>`) also opens it.
-- Message texts always come from i18n templates, never from LLM output.
-
-**Incoming message handling (`POST /api/whatsapp/webhook`):**
-- Verify `X-Hub-Signature-256` with `WHATSAPP_APP_SECRET`. Reject if invalid.
-- **Respond 200 immediately** and do the work in the background (`waitUntil` from `@vercel/functions`), because Meta expects a fast reply and AI calls take seconds. De-duplicate by WhatsApp message ID (Meta retries).
-- Look up the member by sender number. Unknown number → reply with join instructions + app link only (except `JOIN <code>`). Never reveal family data to unknown numbers.
-
-| Incoming | Action |
-|---|---|
-| `JOIN 123456` | Link number to member (F1), Hindi welcome message |
-| Button reply "ले ली ✓" / "बाद में" / "नहीं ली" | Resolve the latest notified, pending dose for that parent → same logic as F6. Confirm "✓ दर्ज हो गया। धन्यवाद!" |
-| Voice note (audio) | Download media (Graph API `GET /{media_id}` → URL → download with token) → Gemini intent prompt §9.3 (audio is OGG/Opus) → same rules as F6. `unclear` → ask them to press the button |
-| Text ("le li", "ho gaya", "baad mein") | Local keyword match (F6) → fallback Gemini intent |
-| Image (default) | Treat as **Check a strip** (F9): Gemini strip prompt → `expiry.ts` → reply with result + risk text + source + voice note. If the sender is a caregiver, ask "डिब्बे में जोड़ें?" with buttons हाँ / नहीं → save as `stock_items` (`expiry_source='photo_ai'`). Unreadable → "तारीख साफ़ नहीं दिखी। ऐप में खुद डालें: <link to Option B>" |
-| Image with caption containing "parcha" / "पर्चा" / "prescription" (caregiver only) | Run prescription extraction (F2), reply with a link to the PWA confirmation screen. Confirmation always happens in the PWA, where fields can be edited |
-| "help" / "मदद" / anything else | Short Hindi menu: "दवा की पत्ती की फोटो भेजें — हम तारीख बताएँगे। दवा लेने के बाद 'ले ली' लिखें या बोलें।" |
-
-- Log every incoming and outgoing message in `wa_messages`. Store delivery status webhooks (sent/delivered/read/failed) and show "WhatsApp पर पढ़ लिया ✓✓" on the caregiver dashboard.
-
-**Voice notes out (S6):** Sarvam TTS (free signup credits only) → request an output format WhatsApp accepts (OGG/Opus preferred for voice notes; MP3/AAC also accepted as audio). If only WAV is available, convert with `ffmpeg-static` in the function. If that is too slow or fails, **skip the voice note** and send text + image. Cache audio by hash of (language + sentence) in Storage so repeated reminders cost no credits.
-
-**Weekly summary (S5):** Sunday 09:00 IST (from the daily cron) → WhatsApp to the caregiver: "इस हफ्ते पापा ने 19/21 खुराक लीं। 2 छूटीं: मंगल रात, शुक्र सुबह।" (template outside the window).
-
-**Judges and the 5-recipient limit:** judges test the full product through the PWA link. WhatsApp is demonstrated live on the team's verified phones during the pitch and in the demo video. State this plainly in the README.
 
 ---
 
@@ -373,8 +323,6 @@ create table members (
   display_name text not null,             -- first name only
   language text default 'hi',             -- hi | en | ta | bn | mr
   device_token_hash text not null,        -- sha256 of token in localStorage
-  whatsapp_number text unique,            -- E.164, optional; team demo phones only
-  last_inbound_at timestamptz,            -- last WhatsApp message from this member (24h window)
   slot_times jsonb default '{"morning":"08:00","afternoon":"14:00","night":"21:00"}', -- parent only
   created_at timestamptz default now()
 );
@@ -443,25 +391,13 @@ create table dose_events (
   scheduled_at timestamptz not null,
   status text default 'pending' check (status in ('pending','taken','missed','not_taken','snoozed')),
   notified_at timestamptz,
-  wa_notified_at timestamptz,
   caregiver_alerted_at timestamptz,
   responded_at timestamptz,
-  response_source text check (response_source in ('button','voice','caregiver','whatsapp_button','whatsapp_voice','whatsapp_text')),
+  response_source text check (response_source in ('button','voice','caregiver')),
   unique (medicine_id, scheduled_at)
 );
 create index on dose_events (status, scheduled_at);
 
-create table wa_messages (
-  id bigserial primary key,
-  member_id uuid references members(id),
-  direction text check (direction in ('in','out')),
-  wa_message_id text unique,              -- dedupe Meta retries
-  type text,                              -- text | image | audio | interactive | template
-  dose_event_id uuid references dose_events(id),
-  payload jsonb,
-  status text,                            -- sent | delivered | read | failed (from status webhooks)
-  created_at timestamptz default now()
-);
 
 create table ai_logs (
   id bigserial primary key,
@@ -669,9 +605,7 @@ Suggested categories (team fills the text and sources): `tablet_capsule_general`
 | `POST /api/dose/{id}/respond` | `{status, source}` | parent / caregiver |
 | `GET /api/box` | Medicine box with statuses | member |
 | `GET /api/caregiver/dashboard` | Today timeline, alerts, adherence | caregiver |
-| `GET /api/whatsapp/webhook` | Meta webhook verification (`hub.challenge`) | `WHATSAPP_VERIFY_TOKEN` |
-| `POST /api/whatsapp/webhook` | Incoming WhatsApp messages + delivery statuses (F12) | `X-Hub-Signature-256` |
-| `POST /api/cron/tick` | Per-minute reminders & missed detection (Web Push + WhatsApp) | `x-cron-secret` |
+| `POST /api/cron/tick` | Per-minute reminders & missed detection (Web Push) | `x-cron-secret` |
 | `GET /api/cron/daily` | Extend schedule, expiry scan | Vercel cron secret |
 | `POST /api/demo/simulate` | `{virtual_now}` run tick for demo family | `DEMO_KEY` |
 | `POST /api/demo/reset` | Restore seed data | `DEMO_KEY` |
@@ -690,15 +624,6 @@ VAPID_PRIVATE_KEY=
 VAPID_SUBJECT=mailto:team@example.com
 CRON_SECRET=
 DEMO_KEY=
-WHATSAPP_TOKEN=                   # System User permanent token (free)
-WHATSAPP_PHONE_NUMBER_ID=         # test business phone number ID
-WHATSAPP_BOT_NUMBER=              # test number in E.164, for wa.me links
-WHATSAPP_VERIFY_TOKEN=            # any random string, also set in Meta dashboard
-WHATSAPP_APP_SECRET=              # to verify webhook signatures
-WHATSAPP_API_VERSION=             # current Graph API version shown in the Meta dashboard
-SARVAM_API_KEY=                   # free signup credits only, never top up
-DEMO_PARENT_WA=                   # team phone on the test recipient list
-DEMO_CAREGIVER_WA=                # team phone on the test recipient list
 MISSED_WINDOW_MINUTES=30
 ```
 Never commit `.env*`. Provide `.env.example`.
@@ -708,7 +633,7 @@ Never commit `.env*`. Provide `.env.example`.
 ## 13. Seed / test data (all synthetic — say so in README)
 
 - **Demo family** `code = 246810`, `is_demo = true`:
-  - Parent "रामेश्वर जी" (hi), Caregiver "Amit" (en). WhatsApp numbers come from env `DEMO_PARENT_WA` / `DEMO_CAREGIVER_WA`.
+  - Parent "रामेश्वर जी" (hi), Caregiver "Amit" (en).
   - Medicines: Metformin 500 mg `1-0-1` after food. Amlodipine 5 mg `1-0-0`. Atorvastatin 10 mg `0-0-1` (HS). Paracetamol 650 `SOS`.
   - Stock: Metformin strip OK (exp +8 months). Amlodipine strip **expiring in 12 days**. Atorvastatin strip **expired last month** (drives the demo warning).
 - **Test images** (team creates during the hackathon, stored in `/test-assets`, no real patient data):
@@ -728,22 +653,22 @@ README test links:
 1. **(15 s) Hook:** "My grandfather takes 4 medicines. Twice last month he took an expired strip because he couldn't read the date." Show the problem sentence.
 2. **(25 s) Prescription:** Caregiver photographs a messy handwritten prescription → schedule appears. One line flagged "कृपया जाँचें" → caregiver fixes it. *"When the AI isn't sure, it asks instead of guessing."*
 3. **(25 s) Strips:** Photo of a strip → "EXP 03/2027 → मार्च 2027 के अंत तक ✓". Then the expired Atorvastatin strip → red card, spoken Hindi warning, source shown. Then a cut strip → automatic fallback → caregiver **speaks** "मार्च सत्ताईस" → confirmed.
-4. **(25 s) Reminder on WhatsApp:** Demo panel → "Simulate 08:00" → parent's phone gets a WhatsApp message with the strip photo, Hindi text, voice note and buttons → parent sends a voice note "ले ली" → bot replies "✓ दर्ज हो गया" and the caregiver dashboard turns green.
-5. **(15 s) Missed dose + WhatsApp strip check:** "Simulate 21:00" then "+31 min" with no response → caregiver gets a WhatsApp alert "⚠️ पापा ने रात की दवा नहीं ली". Then send a strip photo to the bot → it replies with the expiry in Hindi.
-6. **(15 s) Close:** Works on WhatsApp and on Slow 3G, works offline, Hindi voice, no typing for the parent, honest AI. "Built for my own family."
+4. **(25 s) Reminder:** Demo panel → "Simulate 08:00" → parent's phone rings (Web Push) → strip photo, Hindi text and voice → parent says "ले ली" → "✓ दर्ज हो गया" and the caregiver dashboard turns green.
+5. **(15 s) Missed dose + strip check:** "Simulate 21:00" then "+31 min" with no response → caregiver gets a push alert "⚠️ पापा ने रात की दवा नहीं ली". Then check a strip with the camera → expiry spoken in Hindi.
+6. **(15 s) Close:** Works on Slow 3G, works offline, Hindi voice, no typing for the parent, honest AI. "Built for my own family."
 
 ---
 
 ## 15. 24-hour build plan (adjust to team size)
 
-| Time (IST) | Track A — Backend/AI | Track B — Frontend/PWA | Track C — WhatsApp/Data/QA/Pitch |
+| Time (IST) | Track A — Backend/AI | Track B — Frontend/PWA | Track C — Data/QA/Pitch |
 |---|---|---|---|
-| 10:00–11:30 | Repo, Next.js, Supabase project, schema, env, Vercel deploy of hello-world | Layout, i18n setup, landing + role + language screens | **Meta app + WhatsApp test number, add demo phones, permanent token, submit templates.** Then write synthetic prescriptions, photograph strips, start `expected.json` |
+| 10:00–11:30 | Repo, Next.js, Supabase project, schema, env, Vercel deploy of hello-world | Layout, i18n setup, landing + role + language screens | Write synthetic prescriptions, photograph strips, start `expected.json` |
 | 11:30–14:00 | `/api/prescription/parse` + prompt + zod + `dosePattern.ts` + tests | Caregiver: capture + compression + confirmation screen | Medicine catalogue JSON (sample), risk table drafts + sources |
-| 14:00–17:00 | `/api/strip/read` + `expiry.ts` + tests, fallback logic | Strip intake: Option A + Option B (picker, typed, voice) | Test AI on assets, tune prompts with Track A. WhatsApp webhook verification + sending text/image/buttons |
-| 17:00–20:00 | Schedule generation, `dose_events`, Web Push (VAPID), `/api/cron/tick` | Parent Today + dose screen, TTS, buttons, voice reply | WhatsApp reminders + caregiver alerts + 24h-window/template logic. Set up cron-job.org, push testing on real phones |
-| 20:00–23:00 | Missed-dose alerts, daily cron, demo simulate/reset, seed script | Caregiver dashboard, medicine box, Check-a-strip | WhatsApp incoming: button/text/voice replies, strip check by photo, prescription by photo. Eval script |
-| 23:00–03:00 | Rate limiting, ai_logs, error handling, edge cases (§16). **Phase 2:** S2 Jan Aushadhi, S4 strip order, S5 weekly summary, S6 voice notes | Service worker, offline queue, Slow-3G pass, elderly-UI polish. **Phase 2:** S1 languages, S3 QR decode | End-to-end testing with messy inputs & Hinglish speech (PWA + WhatsApp), README skeleton, Phase 2 templates in ta/bn/mr |
+| 14:00–17:00 | `/api/strip/read` + `expiry.ts` + tests, fallback logic | Strip intake: Option A + Option B (picker, typed, voice) | Test AI on assets, tune prompts with Track A. |
+| 17:00–20:00 | Schedule generation, `dose_events`, Web Push (VAPID), `/api/cron/tick` | Parent Today + dose screen, TTS, buttons, voice reply | Set up cron-job.org, push testing on real phones |
+| 20:00–23:00 | Missed-dose alerts, daily cron, demo simulate/reset, seed script | Caregiver dashboard, medicine box, Check-a-strip | Eval script |
+| 23:00–03:00 | Rate limiting, ai_logs, error handling, edge cases (§16). **Phase 2:** S2 Jan Aushadhi, S4 strip order, S5 weekly summary | Service worker, offline queue, Slow-3G pass, elderly-UI polish. **Phase 2:** S1 languages, S3 QR decode | End-to-end testing with messy inputs & Hinglish speech (PWA), README skeleton, Phase 2 templates in ta/bn/mr |
 | 03:00–07:00 | Bug fixes only. Feature freeze at 05:00 | Bug fixes only | Record demo video, finalise README, real-vs-mocked section |
 | 07:00–09:30 | Final deploy, verify live link on 2 phones | Same | Pitch rehearsal, every member explains code |
 | 09:30–10:00 | **Submit** (live link, repo, video, test links) | | |
@@ -773,12 +698,6 @@ Commit small and often from 10:00 onwards (commit history is checked).
 - Double cron call → idempotent updates.
 - Prescription in Hindi script → supported by prompt. Test it.
 - Judges speak Hinglish ("haan le li bhai") → keyword list + fallback intent.
-- WhatsApp 24h window closed and templates not approved yet → Web Push only, logged. Never crash.
-- WhatsApp button reply for a dose already marked taken/missed → reply politely with the current status.
-- Meta retries the same webhook → de-duplicate by message ID.
-- Message from an unknown number → join instructions only. Never reveal family data.
-- WhatsApp token expired → log a clear error, Web Push still works (use the permanent System User token to avoid this).
-- WhatsApp voice note too long (> 60 s) or silent → ask them to press the button.
 - Two parents' doses due at once in one family → the product supports one parent per family. Say so in README.
 
 ---
@@ -795,7 +714,7 @@ Commit small and often from 10:00 onwards (commit history is checked).
 /components                         # BigButton, StripCard, DatePickerWheels, MicButton, ...
 /lib
   gemini.ts  schemas.ts  dosePattern.ts  expiry.ts  schedule.ts
-  push.ts  supabase.ts  auth.ts  rateLimit.ts  tts.ts  stt.ts  whatsapp.ts  sarvam.ts
+  push.ts  supabase.ts  auth.ts  rateLimit.ts  tts.ts  stt.ts
 /locales  hi.json  en.json
 /data     riskTable.json  medicineCatalog.json
 /public   manifest.webmanifest  icons/  sw.js (if hand-written)
@@ -816,12 +735,11 @@ README.md  .env.example  spec.md
 5. **What is real vs mocked:**
    - Real: AI prescription & strip reading, expiry parsing, schedule, Web Push reminders, voice input/output, missed-dose alerts, offline queue.
    - Sample/synthetic: prescriptions, medicine catalogue, Jan Aushadhi prices (if S2), demo family.
-   - Real: WhatsApp bot on Meta's free test number (reaches only 5 verified phones, so it's shown live and in the video).
    - Deliberately not built (safety): dose advice, interaction checks, diagnosis.
 6. Honest-AI design (§10) and the eval results (§13).
 7. Tech used + free-tier list (§4).
 8. How to run locally (env vars, `npm i`, `npm run seed`, `npm run dev`).
-9. Known limitations, stated honestly (WhatsApp test number reaches only 5 verified phones; Web Push on iPhone needs the PWA installed; one parent per family; AI reading accuracy from the eval).
+9. Known limitations, stated honestly (Web Push on iPhone needs the PWA installed; one parent per family; AI reading accuracy from the eval).
 
 ---
 
@@ -831,8 +749,7 @@ README.md  .env.example  spec.md
 - [ ] Caregiver can scan a messy synthetic prescription and get a confirmed schedule
 - [ ] Strip expiry via **photo (Option A)** works on ≥ 6/8 test images, and **manual (Option B: picker, typed, voice)** works always, including offline
 - [ ] Parent receives a push reminder with Hindi voice + strip photo, and can confirm by button or voice
-- [ ] Missed dose produces a caregiver alert (WhatsApp + Web Push)
-- [ ] WhatsApp: parent gets reminder (photo + Hindi text + buttons, voice note when credits allow) and can reply by button, voice note or text. Caregiver gets missed-dose alert. A strip photo sent to the bot returns the expiry in Hindi
+- [ ] Missed dose produces a caregiver alert (Web Push)
 - [ ] Phase 2 (S1–S6) complete
 - [ ] Expired / expiring strips show sourced, pre-written warnings
 - [ ] Demo controls work. Seed/reset works

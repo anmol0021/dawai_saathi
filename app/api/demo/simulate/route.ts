@@ -37,7 +37,7 @@ export const POST = handle(async (req: Request) => {
     // Make the slot at this time fresh again so the demo is repeatable
     await db()
       .from("dose_events")
-      .update({ status: "pending", notified_at: null, wa_notified_at: null, snooze_until: null, responded_at: null, response_source: null, caregiver_alerted_at: null })
+      .update({ status: "pending", notified_at: null, snooze_until: null, responded_at: null, response_source: null, caregiver_alerted_at: null })
       .eq("family_id", familyId)
       .eq("scheduled_at", at.toISOString());
     await db().from("alerts").delete().eq("family_id", familyId).eq("dedupe_key", `missed:${at.toISOString()}`);

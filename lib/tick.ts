@@ -50,9 +50,7 @@ export async function runTick(opts: { familyId?: string } = {}) {
         for (const slot of view.slots) {
           const meds = slot.meds.filter((m) => claimedIds.has(m.dose_id));
           if (!meds.length || !parent) continue;
-          const res = await sendReminder(parent, slot, meds);
-          if (res.wa === "free_form" || res.wa === "template")
-            await db().from("dose_events").update({ wa_notified_at: new Date().toISOString() }).in("id", meds.map((m) => m.dose_id));
+          await sendReminder(parent, slot, meds);
           report.reminders++;
         }
       }

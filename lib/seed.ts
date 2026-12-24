@@ -46,8 +46,8 @@ export async function ensureDemoFamily(): Promise<string> {
   const { count } = await db().from("members").select("id", { count: "exact", head: true }).eq("family_id", fam!.id);
   if (!count) {
     const { error: e2 } = await db().from("members").insert([
-      { family_id: fam!.id, role: "parent", display_name: "रामेश्वर", language: "hi", slot_times: DEFAULT_SLOT_TIMES, whatsapp_number: process.env.DEMO_PARENT_WA || null },
-      { family_id: fam!.id, role: "caregiver", display_name: "Amit", language: "en", slot_times: DEFAULT_SLOT_TIMES, whatsapp_number: process.env.DEMO_CAREGIVER_WA || null },
+      { family_id: fam!.id, role: "parent", display_name: "रामेश्वर", language: "hi", slot_times: DEFAULT_SLOT_TIMES },
+      { family_id: fam!.id, role: "caregiver", display_name: "Amit", language: "en", slot_times: DEFAULT_SLOT_TIMES },
     ]);
     if (e2) throw new Error(e2.message);
     await resetDemoFamily(fam!.id);
@@ -55,7 +55,7 @@ export async function ensureDemoFamily(): Promise<string> {
   return fam!.id;
 }
 
-/** Restore demo medicines, strips and schedule. Members, their devices and WhatsApp links are kept. */
+/** Restore demo medicines, strips and schedule. Members and their devices are kept. */
 export async function resetDemoFamily(familyId: string) {
   await db().from("families").update({ virtual_now: null, fast_mode: false }).eq("id", familyId);
   await db().from("alerts").delete().eq("family_id", familyId);
