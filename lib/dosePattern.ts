@@ -78,12 +78,22 @@ export function parseFoodRelation(...texts: (string | null | undefined)[]): Food
   return "any";
 }
 
+/** True if a string is a dosing pattern ("1-0-1", "BD", "SOS"…), not an amount ("1", "1/2", "5 ml"). */
+export function looksLikePattern(x: string | null | undefined): boolean {
+  if (!x) return false;
+  const s = normalise(x);
+  return NUMERIC_3.test(s) || FREQUENCY_RULES.some((r) => r.re.test(s));
+}
+
 export function parseDosePattern(input: DoseInput): DoseResult {
   const reasons: string[] = [];
-  const raw = normalise(input.dose_pattern_raw ?? "");
+  // The AI sometimes puts the pattern into the quantity field (or both): repair that deterministically.
+  const qtyIsPattern = looksLikePattern(input.quantity_per_dose);
+  const patternText = input.dose_pattern_raw || (qtyIsPattern ? input.quantity_per_dose : null);
+  const raw = normalise(patternText ?? "");
   let slots: Slot[] = [];
   let asNeeded = false;
-  let quantity = input.quantity_per_dose ? normalise(input.quantity_per_dose) : null;
+  let quantity = input.quantity_per_dose && !qtyIsPattern ? normalise(input.quantity_per_dose) : null;
 
   const m4 = raw.match(NUMERIC_4);
   const m3 = m4 ? null : raw.match(NUMERIC_3);
@@ -113,7 +123,7 @@ export function parseDosePattern(input: DoseInput): DoseResult {
   return {
     slots: SLOT_ORDER.filter((s) => slots.includes(s)),
     as_needed: asNeeded,
-    food_relation: parseFoodRelation(input.food_relation_raw, input.dose_pattern_raw),
+    food_relation: parseFoodRelation(input.food_relation_raw, patternText),
     duration_days,
     quantity,
     // duration_missing alone is informational (default = ongoing); the rest need a human.

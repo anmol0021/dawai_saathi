@@ -131,3 +131,18 @@ describe("duration", () => {
     expect(r.needs_confirmation).toBe(false);
   });
 });
+
+describe("AI put the pattern in the wrong field", () => {
+  it("pattern only in quantity_per_dose is still understood", () => {
+    const r = parseDosePattern({ dose_pattern_raw: null, quantity_per_dose: "1-0-1", duration_raw: "x 30 days" });
+    expect(r.slots).toEqual(["morning", "night"]);
+    expect(r.quantity).toBe("1"); // derived from the pattern, not the raw "1-0-1"
+    expect(r.needs_confirmation).toBe(false);
+  });
+  it("pattern in both fields: quantity is not '1-0-1'", () => {
+    expect(parseDosePattern({ dose_pattern_raw: "1-0-1", quantity_per_dose: "1-0-1" }).quantity).toBe("1");
+  });
+  it("a real amount stays an amount", () => {
+    expect(parseDosePattern({ dose_pattern_raw: "BD", quantity_per_dose: "5 ml" }).quantity).toBe("5 ml");
+  });
+});

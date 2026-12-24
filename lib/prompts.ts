@@ -8,7 +8,7 @@ For each medicine return:
 - name_as_written: text exactly as written (keep brand names as-is)
 - strength: e.g. "500 mg" if written, else null
 - form: tablet | capsule | syrup | drops | inhaler | injection | cream | other | null (from prefixes like Tab, Cap, Syp, Inj, or null)
-- quantity_per_dose: e.g. "1", "1/2", "5 ml" if written, else null
+- quantity_per_dose: the amount for ONE dose only, e.g. "1", "1/2", "5 ml", else null. Never put the frequency pattern (like "1-0-1") here.
 - dose_pattern_raw: the frequency exactly as written, e.g. "1-0-1", "BD", "TDS", "HS", "SOS", "दिन में दो बार", else null
 - food_relation_raw: e.g. "AC", "PC", "after food", "खाने के बाद", else null
 - duration_raw: e.g. "x 5 days", "1 month", "5/7", else null
