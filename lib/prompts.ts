@@ -12,13 +12,17 @@ For each medicine return:
 - dose_pattern_raw: the frequency exactly as written, e.g. "1-0-1", "BD", "TDS", "HS", "SOS", "दिन में दो बार", else null
 - food_relation_raw: e.g. "AC", "PC", "after food", "खाने के बाद", else null
 - duration_raw: e.g. "x 5 days", "1 month", "5/7", else null
+- crossed_out: true if this line is struck through, scribbled over, or crossed with a line or a big X (the doctor cancelled it), else false
 - confidence: 0.0-1.0, your confidence that ALL fields of this line are read correctly
-- box_2d: bounding box of this line [ymin, xmin, ymax, xmax] normalised 0-1000, or null
+- box_2d: bounding box of this line [ymin, xmin, ymax, xmax] normalised 0-1000, in the image AS GIVEN (even if the photo is upside down), or null
 
 RULES:
 - If you cannot read a field, return null. Never guess. Lower the confidence for any doubtful character.
 - Do not include patient name, doctor name, phone numbers, or addresses anywhere.
-- Ignore diagnoses, advice, and tests; only medicines.
+- Ignore diagnoses, vitals (BP, Hb, sugar), advice, and tests; only medicines.
+- Ignore pre-printed text on the paper itself (letterhead, clinic name, pharma brand logos/ads printed on the notepad); list only the medicines the doctor prescribed.
+- Still list crossed-out medicines (with crossed_out = true) so a human can decide.
+- Hindi words may appear next to a medicine (e.g. "रोज" = daily, "सुबह" = morning, "खाली पेट" = empty stomach): copy them into the matching raw field.
 - If the image is not a prescription or is unreadable, return {"readable": false, "reason": "<short reason>", "medicines": []}.
 - Otherwise readable = true and reason = null.
 Return JSON only.`;

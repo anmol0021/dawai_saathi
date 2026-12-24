@@ -45,7 +45,7 @@ const FREQUENCY_RULES: Rule[] = [
   { re: /\b(tds|tid)\b|thrice|three times|3 times|तीन बार/, slots: ["morning", "afternoon", "night"] },
   { re: /\b(bd|bid)\b|twice|two times|2 times|दो बार/, slots: ["morning", "night"] },
   { re: /\b(hs|qhs)\b|bed ?time|at night|सोते समय|सोने से पहले|रात को/, slots: ["night"] },
-  { re: /\b(od|qd|qam|om)\b|once (a )?daily|once a day|daily once|in the morning|एक बार|सुबह/, slots: ["morning"] },
+  { re: /\b(od|qd|qam|om)\b|once (a )?daily|once a day|daily once|in the morning|एक बार|सुबह|रोज|\bdaily\b/, slots: ["morning"] },
 ];
 
 const FOOD_RULES: { re: RegExp; value: FoodRelation }[] = [

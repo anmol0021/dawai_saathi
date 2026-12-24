@@ -43,6 +43,7 @@ const REASON_TEXT: Record<string, { hi: string; en: string }> = {
   different_quantity_per_slot: { hi: "हर समय अलग मात्रा", en: "Different amount per time" },
   duration_missing: { hi: "कितने दिन — लिखा नहीं (लगातार माना)", en: "Duration not written (treated as ongoing)" },
   all_zero_pattern: { hi: "पैटर्न में कोई समय नहीं", en: "Pattern has no times" },
+  crossed_out: { hi: "लगता है डॉक्टर ने यह दवा काट दी है — ज़रूरत न हो तो हटाएँ", en: "Looks crossed out by the doctor — remove it if not needed" },
 };
 const SLOTS = ["morning", "afternoon", "evening", "night"] as const;
 const FORMS = ["tablet", "capsule", "syrup", "drops", "inhaler", "injection", "cream", "other"];

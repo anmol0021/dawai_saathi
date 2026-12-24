@@ -43,3 +43,7 @@ next-env.d.ts
 # hackathon
 Code_Clash_2026_Round_2_Problem_Statement.pdf
 !.env.example
+
+# real (non-synthetic) test photos: personal health data, never commit
+test-assets/real/
+test-assets/real-redacted/

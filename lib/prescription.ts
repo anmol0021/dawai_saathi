@@ -32,6 +32,7 @@ export function processPrescription(ai: PrescriptionResult): ProcessedLine[] {
     const reasons = [...dose.reasons];
     if (l.confidence < LINE_CONFIDENCE_MIN) reasons.push("low_confidence");
     if (!match) reasons.push("name_unverified");
+    if (l.crossed_out) reasons.push("crossed_out");
     const form = l.form ?? (match?.item.form as string | undefined) ?? "tablet";
     return {
       name_as_written: l.name_as_written,
@@ -47,7 +48,7 @@ export function processPrescription(ai: PrescriptionResult): ProcessedLine[] {
       duration_days: dose.duration_days,
       ai_confidence: l.confidence,
       bbox: l.box_2d,
-      needs_confirmation: dose.needs_confirmation || reasons.includes("low_confidence") || reasons.includes("name_unverified"),
+      needs_confirmation: dose.needs_confirmation || reasons.some((r) => ["low_confidence", "name_unverified", "crossed_out"].includes(r)),
       reasons,
       raw: { dose_pattern_raw: l.dose_pattern_raw, food_relation_raw: l.food_relation_raw, duration_raw: l.duration_raw },
     };

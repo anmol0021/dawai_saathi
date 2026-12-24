@@ -221,7 +221,8 @@
    "brands": [
     "Telma",
     "Telmikind",
-    "Telsartan"
+    "Telsartan",
+    "Telvas"
    ],
    "name_hi": "टेल्मिसार्टन",
    "form": "tablet",
@@ -229,6 +230,20 @@
     "20 mg",
     "40 mg",
     "80 mg"
+   ],
+   "class": "antihypertensive"
+  },
+  {
+   "generic": "Telmisartan + Hydrochlorothiazide",
+   "brands": [
+    "Telma-H",
+    "Telvas-H",
+    "Telmikind-H"
+   ],
+   "name_hi": "टेल्मिसार्टन एच",
+   "form": "tablet",
+   "strengths": [
+    "40 mg + 12.5 mg"
    ],
    "class": "antihypertensive"
   },
@@ -1202,6 +1217,19 @@
    "form": "inhaler",
    "strengths": [
     "100 mcg"
+   ],
+   "class": "respiratory"
+  },
+  {
+   "generic": "Etofylline + Theophylline",
+   "brands": [
+    "Deriphyllin"
+   ],
+   "name_hi": "डेरिफाइलिन",
+   "form": "tablet",
+   "strengths": [
+    "77 mg + 23 mg",
+    "150 mg"
    ],
    "class": "respiratory"
   },

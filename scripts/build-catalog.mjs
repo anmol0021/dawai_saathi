@@ -16,7 +16,8 @@ Insulin glargine|Lantus;Basalog;Glaritus|इंसुलिन|injection|100 IU/
 Human insulin|Huminsulin;Actrapid;Insugen|इंसुलिन|injection|40 IU/ml;100 IU/ml|insulin
 Amlodipine|Amlong;Stamlo;Amlokind;Amlopres|एम्लोडिपिन|tablet|2.5 mg;5 mg;10 mg|antihypertensive
 Cilnidipine|Cilacar;Cinod|सिल्निडिपिन|tablet|10 mg|antihypertensive
-Telmisartan|Telma;Telmikind;Telsartan|टेल्मिसार्टन|tablet|20 mg;40 mg;80 mg|antihypertensive
+Telmisartan|Telma;Telmikind;Telsartan;Telvas|टेल्मिसार्टन|tablet|20 mg;40 mg;80 mg|antihypertensive
+Telmisartan + Hydrochlorothiazide|Telma-H;Telvas-H;Telmikind-H|टेल्मिसार्टन एच|tablet|40 mg + 12.5 mg|antihypertensive
 Losartan|Losar;Repace;Covance|लोसार्टन|tablet|25 mg;50 mg|antihypertensive
 Olmesartan|Olmezest;Olsar|ओल्मेसार्टन|tablet|20 mg;40 mg|antihypertensive
 Ramipril|Cardace;Ramistar|रैमिप्रिल|capsule|2.5 mg;5 mg|antihypertensive
@@ -88,6 +89,7 @@ Prednisolone|Wysolone;Omnacortil|प्रेडनिसोलोन|tablet|5 m
 Methylprednisolone|Medrol|मिथाइलप्रेडनिसोलोन|tablet|4 mg;8 mg;16 mg|steroid
 Deflazacort|Defcort|डेफ्लाज़ाकोर्ट|tablet|6 mg;12 mg|steroid
 Salbutamol inhaler|Asthalin|सालबुटामोल|inhaler|100 mcg|respiratory
+Etofylline + Theophylline|Deriphyllin|डेरिफाइलिन|tablet|77 mg + 23 mg;150 mg|respiratory
 Budesonide + Formoterol inhaler|Foracort|फोराकोर्ट|inhaler|200 mcg + 6 mcg|respiratory
 Allopurinol|Zyloric|एलोप्यूरिनॉल|tablet|100 mg;300 mg|gout
 Febuxostat|Febustat;Zurig|फेबुक्सोस्टैट|tablet|40 mg;80 mg|gout

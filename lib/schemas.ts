@@ -16,6 +16,7 @@ export const MedicineLine = z.object({
   dose_pattern_raw: nstr,
   food_relation_raw: nstr,
   duration_raw: nstr,
+  crossed_out: z.boolean(),
   confidence: conf,
   box_2d: box,
 });
