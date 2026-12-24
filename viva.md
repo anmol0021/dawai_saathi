@@ -64,7 +64,7 @@ Yes, "पत्ती जाँचें" on the PWA, or send the photo to the W
 Four places, all "reading/understanding": (1) prescription photo → medicine lines (Gemini vision), (2) strip/box photo → printed name, batch, expiry text (vision), (3) voice reply → intent (fallback only), (4) spoken date → month/year (fallback only). Every decision afterwards is deterministic code.
 
 **16. Which model and why?**
-Google Gemini Flash on the free tier (key from AI Studio, no billing). It reads images and Indian scripts well, accepts audio (WhatsApp voice notes are OGG/Opus), and supports structured JSON output. Paid APIs (GPT-4o, Claude) break our free-only constraint; open models need a GPU server we don't have. The model id is an env var (`GEMINI_MODEL`) so we can swap it.
+Gemini 3.5 Flash-Lite on the free tier, with 3.5 Flash as an automatic fallback. We chose by measurement on day 1: older 2.5 models were closed to new keys, 3.5 Flash often answered 503 "high demand" or took ~24 s, and Flash-Lite answered in 1–4 s and read our test images correctly. It reads images and Indian scripts, accepts audio (WhatsApp voice notes), and supports JSON-schema output. Paid APIs break our free-only constraint; open models need a GPU server. Model ids are env vars (`GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`).
 
 **17. How do you stop the AI from hallucinating?**
 (1) The prompt says copy exactly, return null if unsure, never compute or guess. (2) `temperature: 0`. (3) JSON schema output + zod validation; off-shape → retry once → manual fallback. (4) Confidence thresholds (0.75 prescription line, 0.8 expiry, 0.7 voice). (5) A human confirms every prescription and every strip. (6) The AI's free text is **never** shown to the parent; only structured fields through our templates. (7) Medical wording comes from a sourced table, not the AI.
@@ -86,6 +86,9 @@ The prompt explicitly says the prescription may be Hindi, English or mixed, rota
 
 **23. What about latency?**
 Every AI call is logged to `ai_logs` with `latency_ms`. Photos are compressed to ~200 KB on the phone first. The UI shows "पढ़ रहे हैं…" and after 8 s offers "खुद डालें" (enter yourself). Timeout is 20 s. (Quote the measured average from the eval in the README.)
+
+**23b. Why a "Lite" model for medical reading — isn't that risky?**
+Accuracy comes from the system, not the model size: the AI only transcribes, our parser checks plausibility, thresholds send doubtful readings to a human, and a human confirms every save. We picked the model that is fast and *available* (a model that returns 503 during the demo is worse than a smaller one). If Flash-Lite fails or is busy, the call falls back to 3.5 Flash automatically. The eval numbers are what decide, not the name.
 
 **24. What about cost if this scaled?**
 Today it's ₹0 (free tiers). At scale, the expensive part is vision calls, which only happen when adding a prescription or strip — a few per month per family, not per dose. Reminders and parsing are plain code. Voice intent uses on-device keyword matching first, so most replies cost nothing. Check current Gemini pricing before quoting a number.
@@ -196,7 +199,7 @@ Speech recognition: the browser's Web Speech API with `hi-IN` (on Android Chrome
 Service worker (`public/sw.js`) caches the app shell and the last `/api/today` response, so the Today screen opens offline. Dose responses and manual strip entries go into an IndexedDB outbox and are sent when back online (Background Sync on Android, or the `online` event). Manual expiry entry (picker/typed) is pure client-side code.
 
 **56. How light is it?**
-System fonts (no web-font download; Devanagari renders natively), Tailwind CSS, no chart or UI libraries on parent screens, photos compressed on device, lazy-loaded thumbnails. Target: usable on Chrome DevTools Slow 3G with 4× CPU throttle.
+Measured on the live site: the parent screen is 192 KB gzipped JS+CSS and 2 KB HTML, cached by the service worker after the first visit. System fonts (no web-font download; Devanagari renders natively), Tailwind CSS, no chart or UI libraries on parent screens, photos compressed on device, lazy-loaded thumbnails. Target: usable on Chrome DevTools Slow 3G with 4× CPU throttle.
 
 **57. Elderly-friendly UI decisions?**
 Base font 18 px, primary buttons 28–36 px text, touch targets ≥ 56 px, one primary action per screen, icons + words (never icon only), high contrast, no swipe-only gestures, Hindi first, the actual strip photo instead of a medicine name to read.

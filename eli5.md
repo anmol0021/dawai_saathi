@@ -110,7 +110,7 @@ One sentence (top of README):
 ### 4.2 Prescription → schedule (`/caregiver/prescription`)
 1. Caregiver takes a photo. **On the phone**, `lib/client/image.ts` shrinks it to ≤1280 px and JPEG quality ~0.7 (a 4 MB photo becomes ~200 KB) — essential on 2G.
 2. `POST /api/prescription/parse` uploads the photo to the private bucket and calls Gemini with `PRESCRIPTION_PROMPT` (`lib/prompts.ts`) and a **JSON schema** generated from the zod schema `PrescriptionResult` (`lib/schemas.ts`).
-3. `lib/gemini.ts → callGemini()` sets `temperature: 0`, 20 s timeout, retries 429/5xx after 1 s and 3 s, validates with zod, retries once on bad JSON, **logs latency/ok/confidence** to `ai_logs`, and **never throws** — the UI always gets an answer and can fall back to manual.
+3. `lib/gemini.ts → callGemini()` sets `temperature: 0`, a per-task "thinking" level (LOW for photos, MINIMAL for voice), 20 s timeout, retries 429/5xx once after 1 s and then switches to the **fallback model**, validates with zod, retries once on bad JSON, **logs latency/ok/confidence** to `ai_logs`, and **never throws** — the UI always gets an answer and can fall back to manual.
 4. `lib/prescription.ts → processPrescription()` runs **our** code on each line:
    - `parseDosePattern()` turns `"1-0-1"`, `"BD"`, `"TDS"`, `"HS"`, `"SOS"`, `"दिन में दो बार"`, `"½-0-½"` into slots (morning/afternoon/evening/night), as-needed flag, food relation, duration.
    - `matchMedicine()` fuzzy-matches the name against our sample catalogue (96 common Indian medicines) to get the generic name and Hindi name.
@@ -143,7 +143,7 @@ Two equal options:
 - Status: **expired** if today > expiry; **soon** if ≤ 30 days; **ok** otherwise; **unknown** if no date — and unknown is **never** treated as OK. The expiry day itself is still valid ("आज आखिरी दिन").
 
 ### 4.4 Reminders (`lib/tick.ts`)
-- `cron-job.org` calls `POST /api/cron/tick` **every minute** with a secret header.
+- `cron-job.org` calls `/api/cron/tick` **every minute** with our secret (accepted as an `x-cron-secret` header, a Bearer token, or `?secret=` in the URL — we added the URL form after the cron dashboard's header field kept getting mangled; the worst a leaked secret can do is trigger an idempotent tick early).
 - `runTick()` for each family:
   1. Finds pending doses whose time has come (and not older than 3 h), then **claims** them with a conditional update (`set notified_at = now where notified_at is null`). Only rows we actually claimed get a reminder → two overlapping cron calls can't double-send.
   2. Sends **Web Push** and **WhatsApp** *independently* (`Promise.allSettled`) — if WhatsApp fails, push still goes, and vice versa.
@@ -187,7 +187,7 @@ Two equal options:
 | Framework | **Next.js (App Router, TypeScript)** | One codebase for UI + API, deploys free on Vercel, server-only code keeps keys safe | Separate React + Express/FastAPI: two deployments, more glue, CORS |
 | Hosting | **Vercel Hobby** | Free, git-push deploys, Mumbai region (`bom1`) close to users and DB | Render/Railway free tiers sleep (cold starts of 30 s+ would kill a live demo) |
 | Database | **Supabase (Postgres)** | Free, real SQL with constraints (unique keys make our scheduler idempotent), built-in file storage for photos | Firebase: NoSQL, harder to enforce uniqueness/joins. MongoDB Atlas: no file storage, weaker constraints |
-| AI model | **Gemini (Flash, free tier)** | Strong at reading images and Indian scripts, accepts audio (WhatsApp voice notes), structured JSON output, free with no credit card | GPT-4o/Claude: paid APIs. Open models (Llama/Gemma vision, Whisper): need a GPU server we don't have for free. Sarvam/Bhashini: great for Indian speech, but we needed vision for photos |
+| AI model | **Gemini 3.5 Flash-Lite** (free tier), **3.5 Flash** as automatic fallback | We tested every model our key could use on 24 Dec: 2.5 models are closed to new keys, 3.5 Flash often returned 503 "high demand" or took ~24 s, 3.8 Flash timed out; **3.5 Flash-Lite answered in ~1–4 s** and read our test prescription/strips correctly. Strong at images and Indian scripts, accepts audio, structured JSON output, free with no credit card | GPT-4o/Claude: paid APIs. Open models (Llama/Gemma vision, Whisper): need a GPU server we don't have for free. Sarvam/Bhashini: great for Indian speech, but we needed vision for photos |
 | AI output | **JSON schema + zod validation** | The AI must fill a form; anything off-shape is rejected → fallback | Free-text answers would need fragile parsing and could smuggle in advice |
 | AI temperature | **0** | Same photo → as close to the same reading as possible; we want transcription, not creativity | Higher temperature = more variation = less trust |
 | Speech-to-text | **Browser Web Speech API (`hi-IN`)**, Gemini as fallback | Free, fast, on-device on Android Chrome, understands Hinglish reasonably | Whisper: needs a server/GPU. Paid STT APIs: violate free-only rule |
@@ -205,6 +205,11 @@ Two equal options:
 | Risk text | **Pre-written, sourced table** | Never invent medical facts; source is visible | Letting the AI explain risks: could hallucinate in Hindi |
 | Not built on purpose | dose advice, drug interactions, diagnosis | We can't guarantee accuracy; wrong answers harm | — |
 | Rendering | Cache Components **off** | Every screen is per-user data fetched by the client; prerendering a static shell adds complexity, no benefit | — |
+
+### Measured on the live site (24 Dec)
+- Prescription photo → 4 lines read: **~2 s**; strip photo → expiry: **~1.5–2 s** (Vercel Mumbai + Supabase Mumbai).
+- Parent screen download: **192 KB** gzipped JS+CSS, 2 KB HTML; cached by the service worker after the first visit.
+- Voice reply matched on-device by keywords in most cases: no AI call at all.
 
 ### Numbers we chose (and why)
 - **0.75** confidence for prescription lines, **0.8** for expiry, **0.7** for voice intent: stricter where a mistake is worse (an expiry date error is silent; a wrong voice intent is caught by the missed-dose alert anyway). These are starting values, to be tuned with the eval set.

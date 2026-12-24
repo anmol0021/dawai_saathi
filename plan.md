@@ -122,4 +122,5 @@ All values go into `D:\ai_for_bharat\.env.local` (never committed). Claude alrea
 - 11:25 End-to-end smoke test (scripts/smoke.mjs) green on synthetic images: prescription 4/4 lines, clear/expired strips correct, cut strip falls back, voice + spoken date, simulate → reminder → taken → missed alert.
 - 11:25 Removed Claude co-author trailers from history at user's request (dates preserved).
 - 11:45 Deployed: https://dawai-saathi-navy.vercel.app — smoke test 17/17 green on production (prescription 1.9 s, strips 1.5–2 s, Mumbai region). Cron endpoints verified.
+- 12:10 cron-job.org live (200 every minute). Cron secret now also accepted as `?secret=` (dashboard header kept failing). Parent route 192 KB gz.
 - Note: VAPID public key env var is `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (browser needs it), not `VAPID_PUBLIC_KEY` as in spec.
