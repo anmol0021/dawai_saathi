@@ -112,3 +112,9 @@ All values go into `D:\ai_for_bharat\.env.local` (never committed). Claude alrea
 
 ## 6. Progress log
 - 10:00 Build started. Next.js 16.5 scaffolded, git initialised, remote set.
+- 10:15 Deterministic core (dosePattern, expiry, schedule, IST) + 118 tests.
+- 10:25 Schema, Gemini wrapper, zod schemas, prompts, i18n, catalogue (96 sample meds), FDA-sourced risk table.
+- 10:30 All API routes incl. cron tick/daily, demo simulate/reset, WhatsApp webhook bot.
+- 10:36 PWA frontend (parent Today, caregiver dashboard, prescription confirm, strip A/B, box, settings, demo), service worker. Build green.
+- 10:40 eli5.md, viva.md, README skeleton, eval + seed scripts. **Waiting on keys (Supabase, Gemini) to test end to end.**
+- Note: VAPID public key env var is `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (browser needs it), not `VAPID_PUBLIC_KEY` as in spec.

@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Dawai Saathi (दवाई साथी)
 
-## Getting Started
+> **An elderly parent living alone in a small town struggles to take the right medicine at the right time and cannot read the tiny, faded expiry dates on medicine strips, which risks their health and leaves their children worrying from far away.**
 
-First, run the development server:
+Hack4Hack · Code Clash 2026 · Round 2 — *AI for Bharat*
 
+| | |
+|---|---|
+| 🌐 Live demo | **TODO: https://&lt;app&gt;.vercel.app** |
+| 🎬 2-min video | **TODO** |
+| 👵 Parent test link | `https://<app>/demo-login?role=parent&key=<DEMO_KEY>` |
+| 👨 Caregiver test link | `https://<app>/demo-login?role=caregiver&key=<DEMO_KEY>` |
+| 🧪 Demo controls | `https://<app>/demo?key=<DEMO_KEY>` |
+
+**Try it in 60 seconds (judges):** open the caregiver link on one phone/tab and the parent link on another → open Demo controls → tap **08:00** → the parent screen shows the reminder with the strip photo and speaks it in Hindi → tap **ले ली ✓** or say "ले ली" → the caregiver dashboard turns green. Tap **21:00** then **+31 min** without answering → the caregiver gets a missed-dose alert. Add a strip with a photo, or check one via **पत्ती जाँचें**. All demo data is synthetic.
+
+---
+
+## What it does
+- 📄 **Prescription → schedule:** caregiver photographs a prescription; AI transcribes each medicine line; our code turns `1-0-1`, `BD`, `TDS`, `HS`, `SOS`, `दिन में दो बार` into reminder times; uncertain lines are flagged **"कृपया जाँचें"** with the cropped line from the photo; the caregiver confirms.
+- 📷 **Strip expiry, two ways:** (A) AI reads the expiry text from a photo — shown with the cropped text and "हमने पढ़ा: EXP 03/2027 → मार्च 2027 के अंत तक"; (B) pick, type or **speak** the date ("मार्च सत्ताईस") — works offline. A failed or unsure photo reading **automatically falls back** to B.
+- 🔔 **Reminders the parent can use without reading:** Web Push + WhatsApp, with the **photo of the actual strip**, Hindi text and **spoken Hindi** (TTS).
+- ✅ **Answer by tap or voice:** "ले ली ✓", "बाद में", "नहीं ली", or say "ले ली" / "haan le li" — on the app or as a WhatsApp voice note.
+- ⚠️ **Missed-dose alert** to the caregiver (WhatsApp + push) after 30 min.
+- 🔴 **Expiry warnings** 30 days ahead and on expiry, with **sourced** text (US FDA) — never AI-written medical advice.
+- 🏪 **Check a strip** at the chemist (app camera or send a photo to the WhatsApp bot).
+- 📴 **Offline:** cached Today screen; responses and manual entries queue and sync later.
+
+## How it works — "AI reads, code decides"
+```
+PWA (Next.js) ─┐                         ┌─► Gemini (vision/audio → JSON only)
+WhatsApp bot ──┼─► Next.js API (Vercel) ─┤
+cron-job.org ──┘   deterministic brain:  └─► Supabase Postgres + private photo bucket
+ (every min)       dosePattern · expiry · schedule · strip · risk · intent · tick
+```
+| Step | AI only… | Code decides… |
+|---|---|---|
+| Prescription | copies each line as written + confidence + box | slots, food, duration; flags low confidence / unknown names |
+| Strip | copies the printed expiry text exactly + confidence + box | the date (month-only → end of month), sanity checks, status, which warning |
+| Voice reply | classifies only if our Hindi/Hinglish keyword list didn't match | marks taken only for confident "taken" — never assumes |
+
+## Honest AI
+- Every answer shows its **source**: cropped prescription line, cropped expiry text, "डॉक्टर के पर्चे से" tag, strip source (AI/picked/typed/spoken), and the **US FDA** link on risk messages.
+- **"पक्का नहीं" when unsure**: AI confidence below 0.75 (prescription line) / 0.8 (expiry) / 0.7 (voice), ambiguous formats, unreadable photos and unknown dates all go to a human. Unknown expiry is never shown as OK.
+- **Never invents facts**: the AI never writes user-facing text; all sentences are templates (`lib/i18n.ts`); risk text is quoted from a sourced table (`data/riskTable.json`) and categories without a verified source are not shown.
+- **Deliberately not built (safety):** dose recommendations, drug-interaction checks, diagnosis.
+
+### Eval (synthetic test set, `npm run eval`)
+**TODO:** e.g. "Expiry read correctly on x/y photos, avg z s; n correctly fell back to manual; 0 wrong dates shown."
+
+## Built for Bharat
+Hindi-first UI and voice (Hinglish accepted everywhere) · WhatsApp bot · works on Slow 3G (photos compressed on-device to ~200 KB, system fonts, no heavy libraries) · offline queue · big touch targets and text for elderly users · strip photos instead of text for low-literacy users.
+
+## What is real and what is mocked
+- **Real:** Gemini prescription & strip reading, expiry parsing, schedules, Web Push reminders, Hindi voice in/out, missed-dose alerts, offline queue, WhatsApp bot on Meta's **free test number** (reaches only 5 verified phones, so it is shown live on our phones and in the video).
+- **Sample / synthetic:** all prescriptions (hand-written by us with fake names), medicine catalogue (`data/medicineCatalog.json`, `is_sample_data: true`), the demo family.
+- **No personal data:** first names only; no Aadhaar, bank details, OTPs.
+
+## Tech (all free tiers)
+Next.js 16 (App Router, TypeScript) on Vercel Hobby · Supabase Free (Postgres + Storage) · Google Gemini API free tier (`@google/genai`, JSON-schema output) · zod · Web Push (VAPID, `web-push`) · Meta WhatsApp Cloud API (test number) · cron-job.org (per-minute tick) + Vercel cron (daily) · Web Speech API + `speechSynthesis` · Fuse.js · Tailwind CSS · hand-written service worker + IndexedDB · Vitest.
+
+## Run locally
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # fill in keys (see plan.md §3 for step-by-step setup)
+npm run migrate              # tables + private "photos" bucket
+npm run seed                 # synthetic demo family (code 246810)
+npm test                     # unit tests for the deterministic brain
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Known limitations
+- WhatsApp test number reaches only 5 verified recipients; production needs a verified business number (paid templates).
+- Web Push on iPhone works only when the PWA is installed to the home screen.
+- One parent per family.
+- Free-tier Gemini: rate limits apply (manual paths always work); free-tier data may be used by Google, so we use synthetic data only.
+- AI accuracy numbers come from our small synthetic eval set, not a clinical study.
+- Expiry risk text is quoted from the US FDA; we could not find an official Indian consumer page on expired medicines to cite.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Docs
+`spec.md` (product spec) · `plan.md` (24 h plan) · `eli5.md` (everything explained, every choice and why) · `viva.md` (Q&A prep)

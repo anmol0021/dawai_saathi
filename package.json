@@ -8,9 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "migrate": "tsx scripts/migrate.ts",
-    "seed": "tsx scripts/seed.ts",
-    "eval": "tsx scripts/eval.ts"
+    "migrate": "tsx --conditions=react-server scripts/migrate.ts",
+    "seed": "tsx --conditions=react-server scripts/seed.ts",
+    "eval": "tsx --conditions=react-server scripts/eval.ts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
