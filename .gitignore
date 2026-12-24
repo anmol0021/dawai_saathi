@@ -47,3 +47,6 @@ Code_Clash_2026_Round_2_Problem_Statement.pdf
 # real (non-synthetic) test photos: personal health data, never commit
 test-assets/real/
 test-assets/real-redacted/
+
+# local notes / screenshots, not part of the project
+final_details.png
